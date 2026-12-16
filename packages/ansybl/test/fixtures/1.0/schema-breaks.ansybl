@@ -1,0 +1,83 @@
+{
+  "version": "https://ansybl.org/version/1.0",
+  "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "home_page_url": "http://fixtures.example/",
+  "feed_url": "https://fixtures.example/feed.ansybl",
+  "description": "A feed made by tool/make_fixtures.dart for tests",
+  "icon": "https://fixtures.example/icon.png",
+  "language": "english",
+  "author": {
+    "name": "Ada Test",
+    "public_key": "ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "url": "https://fixtures.example/ada",
+    "avatar": "https://fixtures.example/ada.png"
+  },
+  "items": [
+    {
+      "id": "https://fixtures.example/p/4",
+      "url": "http://fixtures.example/p/4",
+      "date_published": "2026-12-14T09:00:00Z",
+      "content_text": "Item 4",
+      "signature": "ed25519:8ysMiOScI54kERqBgf0LRQOaQv7rC92JN1VoN13xuPHtSRbHoYIJcYovQirtSQQwT1DAb5UN8dONn5VIlgIaBg=="
+    },
+    {
+      "id": "https://fixtures.example/p/3",
+      "url": "https://fixtures.example/p/3",
+      "date_published": "2026-12-13T09:00:00Z",
+      "content_text": "Item 3",
+      "tags": [
+        "tag0",
+        "tag1",
+        "tag2",
+        "tag3",
+        "tag4",
+        "tag5",
+        "tag6",
+        "tag7",
+        "tag8",
+        "tag9",
+        "tag10",
+        "tag11",
+        "tag12",
+        "tag13",
+        "tag14",
+        "tag15",
+        "tag16",
+        "tag17",
+        "tag18",
+        "tag19",
+        "tag20"
+      ],
+      "signature": "ed25519:JzJlg9gZfVwLQk6ATsFp6gvCSej9x8oDiuCJd/d73Olfh7LISeugH9P1zadbVxOmdUznH99PXGcsCdA9ybGnBg=="
+    },
+    {
+      "url": "https://fixtures.example/p/9",
+      "date_published": "2026-12-19T09:00:00Z",
+      "content_text": "Item 9",
+      "signature": "ed25519:x"
+    },
+    {
+      "id": "https://fixtures.example/p/2",
+      "url": "https://fixtures.example/p/2",
+      "date_published": "2026-12-12T09:00:00Z",
+      "content_text": "Item 2",
+      "subtitle": "not in the format",
+      "signature": "ed25519:ROcBtj6d1SSbpT0FeySnjyxBTK8jVTlAmGzy/wBH8kjrekKCOiceTVWRZ6vzgG5ob+AX0LXLFNc6ZataIC5/Aw=="
+    },
+    {
+      "id": "https://fixtures.example/p/3",
+      "url": "https://fixtures.example/p/3",
+      "date_published": "2026-12-13T09:00:00Z",
+      "content_text": "Repeats id 3",
+      "signature": "ed25519:RasgVUyzQjCmbU2U8i04v30PHWR6N9vNEAlojppzog8alGZjpx6B9ecsg8LROBm6uisAML65jv4f/vfqliRaDg=="
+    },
+    {
+      "id": "https://fixtures.example/p/1",
+      "url": "https://fixtures.example/p/1",
+      "date_published": "2026-12-11T09:00:00Z",
+      "content_text": "Item 1",
+      "signature": "ed25519:pc+xLzsLdH6q4Bsn5lGhPb1D95Lla5pvuQpyvRVAmW5yF2xkrMtdKao5Q3p9/8MjIWYdLqjYOfQhW40yn0ZqDw=="
+    }
+  ],
+  "subtitle": "x"
+}

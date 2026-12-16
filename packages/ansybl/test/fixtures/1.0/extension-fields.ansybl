@@ -1,0 +1,46 @@
+{
+  "version": "https://ansybl.org/version/1.0",
+  "title": "FTL test feed",
+  "home_page_url": "https://fixtures.example/",
+  "feed_url": "https://fixtures.example/feed.ansybl",
+  "description": "A feed made by tool/make_fixtures.dart for tests",
+  "icon": "https://fixtures.example/icon.png",
+  "language": "en",
+  "author": {
+    "name": "Ada Test",
+    "public_key": "ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "_pronouns": "she/her"
+  },
+  "items": [
+    {
+      "id": "https://fixtures.example/p/1",
+      "url": "https://fixtures.example/p/1",
+      "date_published": "2026-12-11T09:00:00Z",
+      "content_text": "Item 1",
+      "_posted_by": "ada",
+      "author": {
+        "name": "Bob Test",
+        "public_key": "ed25519:JUO5L/EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0=",
+        "_role": "guest"
+      },
+      "attachments": [
+        {
+          "url": "https://fixtures.example/a.png",
+          "mime_type": "image/png",
+          "_source": "camera"
+        }
+      ],
+      "interactions": {
+        "replies_count": 0,
+        "likes_count": 0,
+        "shares_count": 0,
+        "_boosts": 3
+      },
+      "signature": "ed25519:RcHi2Bix81aKu15yFu3QcTuGIa8VBvZ63VbKShrFXnRBJ22q2ke36QWuSj4KqKsQgJwW0EZlhpzMx/BHxKa+Bw=="
+    }
+  ],
+  "_generator": "make_fixtures",
+  "_theme": {
+    "color": "#123456"
+  }
+}

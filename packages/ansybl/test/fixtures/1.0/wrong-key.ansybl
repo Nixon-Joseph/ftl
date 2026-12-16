@@ -1,0 +1,63 @@
+{
+  "version": "https://ansybl.org/version/1.0",
+  "title": "FTL test feed",
+  "home_page_url": "https://fixtures.example/",
+  "feed_url": "https://fixtures.example/feed.ansybl",
+  "description": "A feed made by tool/make_fixtures.dart for tests",
+  "icon": "https://fixtures.example/icon.png",
+  "language": "en",
+  "author": {
+    "name": "Ada Test",
+    "public_key": "ed25519:zRSzf5VulTGU/3+3Oz2B3MVh1hp1OAlLfD4aZD7l86o=",
+    "url": "https://fixtures.example/ada",
+    "avatar": "https://fixtures.example/ada.png"
+  },
+  "items": [
+    {
+      "id": "https://fixtures.example/p/3",
+      "url": "https://fixtures.example/p/3",
+      "title": "Third: Markdown with an image",
+      "summary": "A post with every common field",
+      "content_markdown": "Hello **world**.\n\n- one\n- two\n",
+      "date_published": "2026-12-13T09:00:00Z",
+      "date_modified": "2026-12-13T10:00:00Z",
+      "tags": [
+        "gamedev",
+        "flutter"
+      ],
+      "attachments": [
+        {
+          "url": "https://fixtures.example/img/3.png",
+          "mime_type": "image/png",
+          "title": "Screenshot",
+          "size_in_bytes": 48213,
+          "width": 1280,
+          "height": 720,
+          "alt_text": "A screenshot of the game"
+        }
+      ],
+      "interactions": {
+        "replies_count": 2,
+        "likes_count": 7,
+        "shares_count": 1,
+        "replies_url": "https://fixtures.example/p/3/replies"
+      },
+      "signature": "ed25519:NUMORicXVAQkyfZgrvkMV+CuXeZPnsqvCKUvH5Xdd2jFgsWpyLjjYtbZ0lwbFvodoa1BcftWWflNzZZwZQHOBw=="
+    },
+    {
+      "id": "https://fixtures.example/p/2",
+      "url": "https://fixtures.example/p/2",
+      "content_html": "<p>Second, in <em>HTML</em>.</p>",
+      "date_published": "2026-12-12T09:00:00Z",
+      "in_reply_to": "https://fixtures.example/p/1",
+      "signature": "ed25519:26Qsw8aCzpxg22a+avsT+N6pxCrlq0CmeGUMGcsubMWpaYZ4sG6tJI55+GP+bqgPnQAYhccWslQgB2ycwo9uCg=="
+    },
+    {
+      "id": "https://fixtures.example/p/1",
+      "url": "https://fixtures.example/p/1",
+      "date_published": "2026-12-11T09:00:00Z",
+      "content_text": "Item 1",
+      "signature": "ed25519:pc+xLzsLdH6q4Bsn5lGhPb1D95Lla5pvuQpyvRVAmW5yF2xkrMtdKao5Q3p9/8MjIWYdLqjYOfQhW40yn0ZqDw=="
+    }
+  ]
+}

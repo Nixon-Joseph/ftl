@@ -9,7 +9,7 @@ It's built with Flutter, for Android first and iOS later.
 > **Status:** early development. Nothing usable has been released yet. **0.1.0** will read Ansybl 1.0 feeds, **0.2.0** will add Ansybl 1.1, and **1.0.0** will be the first stable release.
 
 ## The name
-FTL means *faster than light*. It extends the pun in Ansybl's own name, after the ansible, the faster-than-light communicator known from *Ender's Game*.
+FTL means *faster than light*. It extends the pun in Ansybl's own name, after the ansible: in sci-fi, an ansible is any hypothetical or fictional apparatus that transmits and receives messages instantaneously (or superluminally) across vast cosmic distances with no delay.
 
 ## Installing
 FTL isn't in any app store. Each release is published on [GitHub Releases](https://github.com/nixon-joseph/ftl/releases) as a signed APK with its SHA-256 checksum.

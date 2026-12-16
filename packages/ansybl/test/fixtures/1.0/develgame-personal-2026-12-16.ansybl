@@ -1,0 +1,182 @@
+{
+  "version": "https://ansybl.org/version/1.0",
+  "title": "A DevelGame personal feed (snapshot)",
+  "home_page_url": "https://develgame.com/feed",
+  "feed_url": "https://develgame.com/feed/redacted.ansybl",
+  "author": {
+    "name": "redacted",
+    "public_key": "ed25519:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  },
+  "items": [
+    {
+      "id": "https://develgame.com/p/adventures-of-bob-the-greek#update-6",
+      "url": "https://develgame.com/p/adventures-of-bob-the-greek#update-6",
+      "title": "DevBlog 1",
+      "content_markdown": "![BobTheGreek TitleCard Still 1920x1080](/images/full/qDIMGhXw1VyAIw_0wuCUrg)\n\nMeet Bob\nEvery heroic feat you've heard credited to Achilles? Bob did it. All of it. Achilles is not a\nvillain, just a very handsome man who was standing nearby looking confused.\nIt starts on Olympus. The gods are reading Homer's first draft and notice he credited the\nwhole war to some guy called \"Bob.\" That won't sell, so they swap Achilles into the record.\nBob, meanwhile, is still down on the beach doing all the actual work.\n\nThe game runs on what I call sarcasm decay. In the Greek camp, everyone knows the\ntruth, so when Bob comes back from saving the day, the soldiers roll their eyes and say\n\"Wow, Achilles did it again.\" But stories travel. By the time they reach the distant outposts,\nnobody can hear the eye-roll anymore, and people genuinely believe it. It's the telephone\ngame, with spears.\n\n\nWhat kind of game is this?\nAdventures of Bob the Greek is a comedic open-world action-adventure set during the\nTrojan War. Think Conker's Bad Fur Day meets the Iliad: adult, irreverent, and very aware\nthat it's a video game. Historical accuracy is a backdrop, not a rulebook.\nCombat is grounded, not a soulslike. Bob has a light attack, a chargeable heavy, a\nblock, a shield bash and a dodge roll. Enemies telegraph their swings, and nobody is a\ndamage sponge.\nThe story opens with the gods rewriting history. Then Bob shoves Achilles out of the\nway and fights Hector in a block/dodge/strike tutorial. After that come 15 main quests\nin three acts. In Act 1, the sarcasm in camp is obvious. In Act 2, it fades the further you\ntravel. Act 3 brings the end of the war, a judgment from Ares, and the voyage home.\nThe world is the Greek beach camp and the city of Troy, joined across an open plain,\nwith a few outposts and ports beyond.\nBob himself is exasperated and self-aware, and he can't stop making references to\nMarvel, TikTok and Reddit three thousand years early.\n\n\nWhat's built so far\nThe foundation is in place, and the story is being built on top of it. The game is built in\nUnity 6 with URP, and here's what's working:\nBob moves and fights. He can walk, sprint, crouch, jump, dodge, and sit down, with\na free third-person camera. Combat has light and charged heavy attacks, blocking and\nshield bashes. Bob's sword, shield, helmet and armor show up on him when you equip\nthem.\nEnemies fight back. Guards and Hector have health and stagger. They telegraph their\nstrikes, and you counter with a block or a dodge. Fallen guards and citizens respawn\nafter a while.\nThe camp and Troy are one world. There's no loading screen between them: walk\nnorth across the plain and Troy streams in as you get close. Far away you see a dark\nsilhouette of the city, and it fills in with color as you approach.\nNPCs and quests. There are Greek soldiers, Trojans, King Agamemnon, servants and\nfleeing citizens. A quest system tracks status, objectives, XP, levels and story flags.\nInventory and saves. You get items, a quick-use belt and currency. There are 25 save\nSlots, allowing you plenty of space while still needing to be smart on what you keep and throw away.\nMenus and HUD. There's a main menu, pause menu, backpack, settings, saves, and\ncontrols with rebinding. The HUD has a belt bar, enemy health bars, and a minimap\nwith fog of war. Loading screens show black-figure pottery art and rotating tips.\nAny controller. Mouse and keyboard, Xbox, PlayStation and Stadia controllers all\nwork.\nPerformance work. Heavy models get automatic LODs, and the far-off views are\ncheap stand-ins, so an open world doesn't melt your GPU.\nStill on the to-do pile: crafting, music and sound effects, and minimap markers for active\nobjectives.\nWhat's next\nThe goal now is a polished vertical slice, not more content. Next I make a small piece of it\nfeel good:\n1. The opening battle. I'll polish the Hector tutorial until blocking, dodging and striking\nfeel great.\n2. A complete Quest 1 loop. I'll take the first quest after Hector from a bare text prompt\nto something with real presentation, sound and feedback.\n3. Sound. Bob has a lot of opinions, and right now he's mostly silent. That has to change.\nThanks for reading. If you see a story about Achilles in the meantime, assume Bob did it.\n— Andrew",
+      "content_html": "<p><img src=\"https://develgame.com/images/full/qDIMGhXw1VyAIw_0wuCUrg\" alt=\"BobTheGreek TitleCard Still 1920x1080\" loading=\"lazy\" referrerpolicy=\"no-referrer\"></p>\n<p>Meet Bob\nEvery heroic feat you've heard credited to Achilles? Bob did it. All of it. Achilles is not a\nvillain, just a very handsome man who was standing nearby looking confused.\nIt starts on Olympus. The gods are reading Homer's first draft and notice he credited the\nwhole war to some guy called \"Bob.\" That won't sell, so they swap Achilles into the record.\nBob, meanwhile, is still down on the beach doing all the actual work.</p>\n<p>The game runs on what I call sarcasm decay. In the Greek camp, everyone knows the\ntruth, so when Bob comes back from saving the day, the soldiers roll their eyes and say\n\"Wow, Achilles did it again.\" But stories travel. By the time they reach the distant outposts,\nnobody can hear the eye-roll anymore, and people genuinely believe it. It's the telephone\ngame, with spears.</p>\n<p>What kind of game is this?\nAdventures of Bob the Greek is a comedic open-world action-adventure set during the\nTrojan War. Think Conker's Bad Fur Day meets the Iliad: adult, irreverent, and very aware\nthat it's a video game. Historical accuracy is a backdrop, not a rulebook.\nCombat is grounded, not a soulslike. Bob has a light attack, a chargeable heavy, a\nblock, a shield bash and a dodge roll. Enemies telegraph their swings, and nobody is a\ndamage sponge.\nThe story opens with the gods rewriting history. Then Bob shoves Achilles out of the\nway and fights Hector in a block/dodge/strike tutorial. After that come 15 main quests\nin three acts. In Act 1, the sarcasm in camp is obvious. In Act 2, it fades the further you\ntravel. Act 3 brings the end of the war, a judgment from Ares, and the voyage home.\nThe world is the Greek beach camp and the city of Troy, joined across an open plain,\nwith a few outposts and ports beyond.\nBob himself is exasperated and self-aware, and he can't stop making references to\nMarvel, TikTok and Reddit three thousand years early.</p>\n<p>What's built so far\nThe foundation is in place, and the story is being built on top of it. The game is built in\nUnity 6 with URP, and here's what's working:\nBob moves and fights. He can walk, sprint, crouch, jump, dodge, and sit down, with\na free third-person camera. Combat has light and charged heavy attacks, blocking and\nshield bashes. Bob's sword, shield, helmet and armor show up on him when you equip\nthem.\nEnemies fight back. Guards and Hector have health and stagger. They telegraph their\nstrikes, and you counter with a block or a dodge. Fallen guards and citizens respawn\nafter a while.\nThe camp and Troy are one world. There's no loading screen between them: walk\nnorth across the plain and Troy streams in as you get close. Far away you see a dark\nsilhouette of the city, and it fills in with color as you approach.\nNPCs and quests. There are Greek soldiers, Trojans, King Agamemnon, servants and\nfleeing citizens. A quest system tracks status, objectives, XP, levels and story flags.\nInventory and saves. You get items, a quick-use belt and currency. There are 25 save\nSlots, allowing you plenty of space while still needing to be smart on what you keep and throw away.\nMenus and HUD. There's a main menu, pause menu, backpack, settings, saves, and\ncontrols with rebinding. The HUD has a belt bar, enemy health bars, and a minimap\nwith fog of war. Loading screens show black-figure pottery art and rotating tips.\nAny controller. Mouse and keyboard, Xbox, PlayStation and Stadia controllers all\nwork.\nPerformance work. Heavy models get automatic LODs, and the far-off views are\ncheap stand-ins, so an open world doesn't melt your GPU.\nStill on the to-do pile: crafting, music and sound effects, and minimap markers for active\nobjectives.\nWhat's next\nThe goal now is a polished vertical slice, not more content. Next I make a small piece of it\nfeel good:</p>\n<ol>\n<li>The opening battle. I'll polish the Hector tutorial until blocking, dodging and striking\nfeel great.</li>\n<li>A complete Quest 1 loop. I'll take the first quest after Hector from a bare text prompt\nto something with real presentation, sound and feedback.</li>\n<li>Sound. Bob has a lot of opinions, and right now he's mostly silent. That has to change.\nThanks for reading. If you see a story about Achilles in the meantime, assume Bob did it.\n— Andrew</li>\n</ol>",
+      "summary": "Meet Bob Every heroic feat you've heard credited to Achilles? Bob did it. All of it. Achilles is not a villain, just a very handsome man who was standing nearb…",
+      "date_published": "2026-11-08T04:34:35.000Z",
+      "tags": [
+        "action",
+        "adventure",
+        "windows",
+        "linux"
+      ],
+      "interactions": {
+        "replies_count": 0,
+        "likes_count": 1,
+        "shares_count": 0,
+        "replies_url": "https://develgame.com/p/adventures-of-bob-the-greek#update-6"
+      },
+      "_project": {
+        "name": "Adventures of Bob the Greek",
+        "url": "https://develgame.com/p/adventures-of-bob-the-greek"
+      },
+      "_posted_by": {
+        "name": "xeneph",
+        "url": "https://develgame.com/u/xeneph"
+      },
+      "author": {
+        "name": "Adventures of Bob the Greek",
+        "url": "https://develgame.com/p/adventures-of-bob-the-greek",
+        "avatar": "https://develgame.com/images/thumb/qF0YShDWA1_FKV0-jhL3-A",
+        "public_key": "ed25519:Lb/s5oK729Jru3da3EvfEJTEmusTRqbDQAUDlJm26dE="
+      },
+      "signature": "ed25519:opc06tRed3QNqY+DaFix7YLD4VBBjU/1rX2pB/D8Pd3PCJ8XXGP/7BYSMIVy8y3B1A7txR3yVIfsbSe4qLRbAQ=="
+    },
+    {
+      "id": "https://develgame.com/p/cinderwing#update-5",
+      "url": "https://develgame.com/p/cinderwing#update-5",
+      "title": "Base game complete",
+      "content_markdown": "I have all the assets and levels and controls set up.\n\nMusic needs tuning, sfx needs work, storyline is kinda shit, the game is fun but sometimes just a bit too hard and then also too easy with the right power ups still.",
+      "content_html": "<p>I have all the assets and levels and controls set up.</p>\n<p>Music needs tuning, sfx needs work, storyline is kinda shit, the game is fun but sometimes just a bit too hard and then also too easy with the right power ups still.</p>",
+      "summary": "I have all the assets and levels and controls set up. Music needs tuning, sfx needs work, storyline is kinda shit, the game is fun but sometimes just a bit too…",
+      "date_published": "2026-10-23T03:09:04.000Z",
+      "interactions": {
+        "replies_count": 0,
+        "likes_count": 0,
+        "shares_count": 0,
+        "replies_url": "https://develgame.com/p/cinderwing#update-5"
+      },
+      "_project": {
+        "name": "CinderWing",
+        "url": "https://develgame.com/p/cinderwing"
+      },
+      "_posted_by": {
+        "name": "pnixon1111",
+        "url": "https://develgame.com/u/pnixon1111"
+      },
+      "author": {
+        "name": "CinderWing",
+        "url": "https://develgame.com/p/cinderwing",
+        "public_key": "ed25519:G4wiExPJshntFN0jC6pXKB3yiQAev1ZCk5QwWx5KkcA="
+      },
+      "signature": "ed25519:WpdaIbgXBH/xAv4gRzc/maSJ3cAJpYHHA1ZLRU6A8tTHlynchoPHiwGrVyHvHeoEW37Kdqp85Op/br2M0/dXCw=="
+    },
+    {
+      "id": "https://develgame.com/p/develgame#update-4",
+      "url": "https://develgame.com/p/develgame#update-4",
+      "title": "Features and tasks, a visual overhaul, and a new home page",
+      "content_markdown": "DevelGame has had its biggest round of changes yet: a proper way to track the work inside each milestone, a layout that uses the whole screen, and a home page that shows what people are building.\n\n## Features and tasks\n\nMilestones now break down into **features**, and features into **tasks**.\n\n- **Features** are what your followers see: the pieces of a milestone, like \"Save and load\" or \"Boss fights\". Each has a size (S to XL), an optional lead, and a short description. Bigger features count for more, so a milestone's % reflects the real amount of work.\n- **Tasks** are for your team only. They never show on your public page, your badge, or in anyone's feed. Each task can have a description, an assignee, a due date, a priority, labels, comments, and a history of who did what.\n\nYour existing tasks have become features, with their assignees as leads, so nothing was lost and your % stayed the same.\n\nA feature finishes by itself when all of its tasks are done. You can also mark one done by hand, for example when the last tasks no longer matter.\n\n### List or board\n\nEvery feature has its own page, where you work through its tasks either as a **list** (tick them off) or as a **board** with lanes:\n\n- The default lanes are To do, In progress, Review, and Done. You can rename, add, remove, and reorder them under **Lanes and labels** on your project.\n- Each project picks list or board as its default, and any feature can choose its own.\n- On a desktop, drag tasks between lanes. On a phone, use \"Move to…\" and the arrows.\n- A task with a description has a small icon: click it to read the description without opening the task.\n\n### My tasks\n\n**[My tasks](/tasks)** shows everything assigned to you across all your projects, soonest due first, with overdue ones marked. Your dashboard shows the next few.\n\nYou'll hear about tasks too:\n\n- **Assignments and comments** on your tasks arrive in your Inbox and by email. You can turn them off under Email notifications in [Account settings](/settings/account).\n- **Due tomorrow and overdue** reminders are off by default. Turn them on under Task reminders in [Account settings](/settings/account).\n\n## A wider site\n\nPages now use the space on bigger screens instead of sitting in a narrow column:\n\n- **Projects** have a sidebar with their status, studio, genres, and **team**.\n- **Explore** has its filters down the side, and projects show as cards with their covers.\n- **Profiles and studio pages** have a header across the top and two columns.\n- **Settings** have a menu down the left, with the sections of your account settings.\n- **Your username** in the top bar opens a menu: your profile, Edit profile, Images, Account settings, and Log out.\n\nPosts, comments, and forms stay at a comfortable reading width.\n\n## A home page for everyone\n\nThe home page is now the same for everyone, logged in or not, and it shows what's happening on DevelGame:\n\n- **Featured projects**, chosen by hand. Featuring is never for sale.\n- **Latest updates** from public projects\n- **New projects**, by when they went public\n- **Trending**, once there are enough public projects to make it meaningful\n- **Developers** and **Studios**\n\nEach section has **See all**, which opens [Explore](/explore). Explore now has tabs for **Projects**, **Updates**, **Studios**, and **Developers**, and a **New** sort.\n\nWant to be listed under Developers? Turn on **Show me in discovery** in [Edit profile](/settings/profile). It's off unless you turn it on.\n\n### Your dashboard has moved\n\nYour dashboard now lives on **your own profile**: your projects (private ones included), studios, tasks, Inbox, and recent posts. **My projects** in the top bar takes you there, and so does logging in. Nobody else sees it. Use **See it as others do** on your profile to check what visitors see.\n\n## Next up\n\n- Ansybl feeds: every public project, studio, and developer gets a feed you can follow in a feed reader, plus a private feed of everything you follow.\n- Project templates: to help you get started on setting up a new project, some default milestones and features based on the type of project you're working on\n- Press Kits: a way to generate a packet of information and resources to help you market your project better\n- Achievements: earn DevelGame achievements by using the site, and tracking your projects\n\nThanks for following along!",
+      "content_html": "<p>DevelGame has had its biggest round of changes yet: a proper way to track the work inside each milestone, a layout that uses the whole screen, and a home page that shows what people are building.</p>\n<h5>Features and tasks</h5>\n<p>Milestones now break down into <strong>features</strong>, and features into <strong>tasks</strong>.</p>\n<ul>\n<li><strong>Features</strong> are what your followers see: the pieces of a milestone, like \"Save and load\" or \"Boss fights\". Each has a size (S to XL), an optional lead, and a short description. Bigger features count for more, so a milestone's % reflects the real amount of work.</li>\n<li><strong>Tasks</strong> are for your team only. They never show on your public page, your badge, or in anyone's feed. Each task can have a description, an assignee, a due date, a priority, labels, comments, and a history of who did what.</li>\n</ul>\n<p>Your existing tasks have become features, with their assignees as leads, so nothing was lost and your % stayed the same.</p>\n<p>A feature finishes by itself when all of its tasks are done. You can also mark one done by hand, for example when the last tasks no longer matter.</p>\n<h6>List or board</h6>\n<p>Every feature has its own page, where you work through its tasks either as a <strong>list</strong> (tick them off) or as a <strong>board</strong> with lanes:</p>\n<ul>\n<li>The default lanes are To do, In progress, Review, and Done. You can rename, add, remove, and reorder them under <strong>Lanes and labels</strong> on your project.</li>\n<li>Each project picks list or board as its default, and any feature can choose its own.</li>\n<li>On a desktop, drag tasks between lanes. On a phone, use \"Move to…\" and the arrows.</li>\n<li>A task with a description has a small icon: click it to read the description without opening the task.</li>\n</ul>\n<h6>My tasks</h6>\n<p><strong><a href=\"https://develgame.com/tasks\" rel=\"noopener noreferrer nofollow ugc\">My tasks</a></strong> shows everything assigned to you across all your projects, soonest due first, with overdue ones marked. Your dashboard shows the next few.</p>\n<p>You'll hear about tasks too:</p>\n<ul>\n<li><strong>Assignments and comments</strong> on your tasks arrive in your Inbox and by email. You can turn them off under Email notifications in <a href=\"https://develgame.com/settings/account\" rel=\"noopener noreferrer nofollow ugc\">Account settings</a>.</li>\n<li><strong>Due tomorrow and overdue</strong> reminders are off by default. Turn them on under Task reminders in <a href=\"https://develgame.com/settings/account\" rel=\"noopener noreferrer nofollow ugc\">Account settings</a>.</li>\n</ul>\n<h5>A wider site</h5>\n<p>Pages now use the space on bigger screens instead of sitting in a narrow column:</p>\n<ul>\n<li><strong>Projects</strong> have a sidebar with their status, studio, genres, and <strong>team</strong>.</li>\n<li><strong>Explore</strong> has its filters down the side, and projects show as cards with their covers.</li>\n<li><strong>Profiles and studio pages</strong> have a header across the top and two columns.</li>\n<li><strong>Settings</strong> have a menu down the left, with the sections of your account settings.</li>\n<li><strong>Your username</strong> in the top bar opens a menu: your profile, Edit profile, Images, Account settings, and Log out.</li>\n</ul>\n<p>Posts, comments, and forms stay at a comfortable reading width.</p>\n<h5>A home page for everyone</h5>\n<p>The home page is now the same for everyone, logged in or not, and it shows what's happening on DevelGame:</p>\n<ul>\n<li><strong>Featured projects</strong>, chosen by hand. Featuring is never for sale.</li>\n<li><strong>Latest updates</strong> from public projects</li>\n<li><strong>New projects</strong>, by when they went public</li>\n<li><strong>Trending</strong>, once there are enough public projects to make it meaningful</li>\n<li><strong>Developers</strong> and <strong>Studios</strong></li>\n</ul>\n<p>Each section has <strong>See all</strong>, which opens <a href=\"https://develgame.com/explore\" rel=\"noopener noreferrer nofollow ugc\">Explore</a>. Explore now has tabs for <strong>Projects</strong>, <strong>Updates</strong>, <strong>Studios</strong>, and <strong>Developers</strong>, and a <strong>New</strong> sort.</p>\n<p>Want to be listed under Developers? Turn on <strong>Show me in discovery</strong> in <a href=\"https://develgame.com/settings/profile\" rel=\"noopener noreferrer nofollow ugc\">Edit profile</a>. It's off unless you turn it on.</p>\n<h6>Your dashboard has moved</h6>\n<p>Your dashboard now lives on <strong>your own profile</strong>: your projects (private ones included), studios, tasks, Inbox, and recent posts. <strong>My projects</strong> in the top bar takes you there, and so does logging in. Nobody else sees it. Use <strong>See it as others do</strong> on your profile to check what visitors see.</p>\n<h5>Next up</h5>\n<ul>\n<li>Ansybl feeds: every public project, studio, and developer gets a feed you can follow in a feed reader, plus a private feed of everything you follow.</li>\n<li>Project templates: to help you get started on setting up a new project, some default milestones and features based on the type of project you're working on</li>\n<li>Press Kits: a way to generate a packet of information and resources to help you market your project better</li>\n<li>Achievements: earn DevelGame achievements by using the site, and tracking your projects</li>\n</ul>\n<p>Thanks for following along!</p>",
+      "summary": "DevelGame has had its biggest round of changes yet: a proper way to track the work inside each milestone, a layout that uses the whole screen, and a home page…",
+      "date_published": "2026-10-23T02:50:05.000Z",
+      "date_modified": "2026-10-23T03:02:08.000Z",
+      "tags": [
+        "not-a-game",
+        "web"
+      ],
+      "interactions": {
+        "replies_count": 0,
+        "likes_count": 1,
+        "shares_count": 0,
+        "replies_url": "https://develgame.com/p/develgame#update-4"
+      },
+      "_project": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/p/develgame"
+      },
+      "_posted_by": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/u/develgame"
+      },
+      "author": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/p/develgame",
+        "avatar": "https://develgame.com/images/thumb/31pXTrddGd-pcKEaAaHW1w",
+        "public_key": "ed25519:QpsuWQq3WwsP1hqyzx+R5kg9QTZtwte+Gu/BHpNHtYs="
+      },
+      "signature": "ed25519:YkDHJLgrKcguI0eXLmnDdRTqYlCHEoaoMNiTUSc98Qd7ooXOmwEWF5VwI/G6euvGx7N0xhBM/i7GG8f1nsHIAA=="
+    },
+    {
+      "id": "https://develgame.com/p/develgame#update-2",
+      "url": "https://develgame.com/p/develgame#update-2",
+      "title": "Email notifications and a digest",
+      "content_markdown": "DevelGame can now tell you about things by email, not only in your Inbox.\n\n## Notification emails\n\nWhen something lands in your Inbox, a copy can now come to your email too. These are on by default:\n\n- **Invites** to projects and studios\n- **Answers** to invites you sent\n- **Changes to your role or ownership**, such as being made a manager, handed a project, or removed from one\n- **New comments** on your posts\n\n**New followers** are off by default, since they can add up quickly. You can turn them on if you'd like to hear about each one.\n\nA few details:\n\n- Emails go out a few minutes after the event, and several of one kind arrive as a single email, so a busy comment thread won't flood your inbox.\n- If you've already opened the notification on the site by then, it isn't emailed. You've seen it.\n- They only go to a **confirmed** email address. If you haven't added or confirmed one, you can do it in [Account settings](/settings/account).\n\n## The digest\n\nThe digest is a single email with what's new since the last one:\n\n- New posts from the projects, studios, and people you follow\n- Your new followers\n- How many notifications are waiting in your Inbox\n\nIt's **off by default**. Choose **daily** or **weekly** in [Account settings](/settings/account). It isn't sent when nothing is new, so a quiet week means no email.\n\n## You're in control\n\n- Each kind of email, and the digest, can be turned on or off under **Email notifications** in [Account settings](/settings/account).\n- Every notification email and digest has a **\"Stop these emails\"** link at the bottom. It works without logging in, and your mail app's own unsubscribe button works too.\n- Emails about your account's security, such as password resets, still always go out.\n\nThe [Privacy Policy](/privacy) now covers these emails, and the short record DevelGame keeps of each email sent (where it went, what kind, and whether it was delivered, never what it said), which is deleted after 90 days.\n\nNext up: inviting people to your projects and studios by email address, even if they don't have an account yet.",
+      "content_html": "<p>DevelGame can now tell you about things by email, not only in your Inbox.</p>\n<h5>Notification emails</h5>\n<p>When something lands in your Inbox, a copy can now come to your email too. These are on by default:</p>\n<ul>\n<li><strong>Invites</strong> to projects and studios</li>\n<li><strong>Answers</strong> to invites you sent</li>\n<li><strong>Changes to your role or ownership</strong>, such as being made a manager, handed a project, or removed from one</li>\n<li><strong>New comments</strong> on your posts</li>\n</ul>\n<p><strong>New followers</strong> are off by default, since they can add up quickly. You can turn them on if you'd like to hear about each one.</p>\n<p>A few details:</p>\n<ul>\n<li>Emails go out a few minutes after the event, and several of one kind arrive as a single email, so a busy comment thread won't flood your inbox.</li>\n<li>If you've already opened the notification on the site by then, it isn't emailed. You've seen it.</li>\n<li>They only go to a <strong>confirmed</strong> email address. If you haven't added or confirmed one, you can do it in <a href=\"https://develgame.com/settings/account\" rel=\"noopener noreferrer nofollow ugc\">Account settings</a>.</li>\n</ul>\n<h5>The digest</h5>\n<p>The digest is a single email with what's new since the last one:</p>\n<ul>\n<li>New posts from the projects, studios, and people you follow</li>\n<li>Your new followers</li>\n<li>How many notifications are waiting in your Inbox</li>\n</ul>\n<p>It's <strong>off by default</strong>. Choose <strong>daily</strong> or <strong>weekly</strong> in <a href=\"https://develgame.com/settings/account\" rel=\"noopener noreferrer nofollow ugc\">Account settings</a>. It isn't sent when nothing is new, so a quiet week means no email.</p>\n<h5>You're in control</h5>\n<ul>\n<li>Each kind of email, and the digest, can be turned on or off under <strong>Email notifications</strong> in <a href=\"https://develgame.com/settings/account\" rel=\"noopener noreferrer nofollow ugc\">Account settings</a>.</li>\n<li>Every notification email and digest has a <strong>\"Stop these emails\"</strong> link at the bottom. It works without logging in, and your mail app's own unsubscribe button works too.</li>\n<li>Emails about your account's security, such as password resets, still always go out.</li>\n</ul>\n<p>The <a href=\"https://develgame.com/privacy\" rel=\"noopener noreferrer nofollow ugc\">Privacy Policy</a> now covers these emails, and the short record DevelGame keeps of each email sent (where it went, what kind, and whether it was delivered, never what it said), which is deleted after 90 days.</p>\n<p>Next up: inviting people to your projects and studios by email address, even if they don't have an account yet.</p>",
+      "summary": "DevelGame can now tell you about things by email, not only in your Inbox. Notification emails When something lands in your Inbox, a copy can now come to your e…",
+      "date_published": "2026-10-19T15:38:12.000Z",
+      "tags": [
+        "not-a-game",
+        "web"
+      ],
+      "interactions": {
+        "replies_count": 0,
+        "likes_count": 0,
+        "shares_count": 0,
+        "replies_url": "https://develgame.com/p/develgame#update-2"
+      },
+      "_project": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/p/develgame"
+      },
+      "_posted_by": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/u/develgame"
+      },
+      "author": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/p/develgame",
+        "avatar": "https://develgame.com/images/thumb/31pXTrddGd-pcKEaAaHW1w",
+        "public_key": "ed25519:QpsuWQq3WwsP1hqyzx+R5kg9QTZtwte+Gu/BHpNHtYs="
+      },
+      "signature": "ed25519:4eFdtEyeb/Syp1W2ZQia/m9kIV5EcscdlZUDlFT/zUPi/Bv+9rRs2Ui0FX/P+TwPXvbfM6K3V9oqh2j8yMt4CQ=="
+    },
+    {
+      "id": "https://develgame.com/p/develgame#update-1",
+      "url": "https://develgame.com/p/develgame#update-1",
+      "title": "Welcome everyone!",
+      "content_markdown": "Hello!\n\nThank you so much for taking an interest in this site. It's been a long-neglected idea I've had for the better part of 13 years or so, but never really kept the motivation going past initial site designs and basic functionality. I'd always head straight to the end product I wanted, and burn out. This time I'm taking a structured, iterative approach. Right now the features are pretty sparse, but there's a lot in store for the future.\n\nPlease hang in there, try it out, and let me know what ideas you have that would make this site worth using for you. As of writing this message, there's no real way to get into contact, for said ideas, but that's coming soon - I promise!\n\nI want to describe quickly, what my hope is for DevelGame. I want to make a tool that helps people collaborate, promotes their games, and helps them successfully publish and market them.\n\nThis site is privacy forward. I'll have a policy up soon for review, but I'm not interested in marketing to you, or selling your information off. Your email is only required for interactions so I can weed out bots and attempt to verify you're a real person, to limit unwelcome interactions. I'll send only emails you ask for (updates and digests), and sparingly used for account related items that need to be brought to your attention.\n\nBelow is kind of a status update on where we are, and where we're going:\n\n## Coming soon: Studios 🎮\n\nStudios are close. A studio is a group, like a small indie team, that owns projects together. The groundwork is in: you can create a studio, give it a name and description, invite people by username, and give them roles (Owner, Manager, or Member).\n\nStill to come before studios are finished:\n\n- Moving a personal project into a studio, and handing a project or a studio over to someone else.\n- Per-project roles: a studio member can be read-only on one project, and people from outside the studio can be added as collaborators.\n- A public studio page with its projects, and the members who choose to be listed there.\n- Following a studio, and following a person, with both feeding into your feed.\n\n## Later\n\n- A progress badge: an embeddable widget showing a project's completion, for itch.io pages, Steam pages or a README.\n- Discovery and search: tags or genres, search by name, and trending projects.\n- Comments and reactions on devlog updates, with moderation. Reactions on their own could come first as a smaller step.\n\nThanks for following along!",
+      "content_html": "<p>Hello!</p>\n<p>Thank you so much for taking an interest in this site. It's been a long-neglected idea I've had for the better part of 13 years or so, but never really kept the motivation going past initial site designs and basic functionality. I'd always head straight to the end product I wanted, and burn out. This time I'm taking a structured, iterative approach. Right now the features are pretty sparse, but there's a lot in store for the future.</p>\n<p>Please hang in there, try it out, and let me know what ideas you have that would make this site worth using for you. As of writing this message, there's no real way to get into contact, for said ideas, but that's coming soon - I promise!</p>\n<p>I want to describe quickly, what my hope is for DevelGame. I want to make a tool that helps people collaborate, promotes their games, and helps them successfully publish and market them.</p>\n<p>This site is privacy forward. I'll have a policy up soon for review, but I'm not interested in marketing to you, or selling your information off. Your email is only required for interactions so I can weed out bots and attempt to verify you're a real person, to limit unwelcome interactions. I'll send only emails you ask for (updates and digests), and sparingly used for account related items that need to be brought to your attention.</p>\n<p>Below is kind of a status update on where we are, and where we're going:</p>\n<h5>Coming soon: Studios 🎮</h5>\n<p>Studios are close. A studio is a group, like a small indie team, that owns projects together. The groundwork is in: you can create a studio, give it a name and description, invite people by username, and give them roles (Owner, Manager, or Member).</p>\n<p>Still to come before studios are finished:</p>\n<ul>\n<li>Moving a personal project into a studio, and handing a project or a studio over to someone else.</li>\n<li>Per-project roles: a studio member can be read-only on one project, and people from outside the studio can be added as collaborators.</li>\n<li>A public studio page with its projects, and the members who choose to be listed there.</li>\n<li>Following a studio, and following a person, with both feeding into your feed.</li>\n</ul>\n<h5>Later</h5>\n<ul>\n<li>A progress badge: an embeddable widget showing a project's completion, for itch.io pages, Steam pages or a README.</li>\n<li>Discovery and search: tags or genres, search by name, and trending projects.</li>\n<li>Comments and reactions on devlog updates, with moderation. Reactions on their own could come first as a smaller step.</li>\n</ul>\n<p>Thanks for following along!</p>",
+      "summary": "Hello! Thank you so much for taking an interest in this site. It's been a long-neglected idea I've had for the better part of 13 years or so, but never really…",
+      "date_published": "2026-10-15T18:06:13.000Z",
+      "date_modified": "2026-10-15T18:13:03.000Z",
+      "tags": [
+        "not-a-game",
+        "web"
+      ],
+      "interactions": {
+        "replies_count": 1,
+        "likes_count": 2,
+        "shares_count": 0,
+        "replies_url": "https://develgame.com/p/develgame#update-1"
+      },
+      "_project": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/p/develgame"
+      },
+      "_posted_by": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/u/develgame"
+      },
+      "author": {
+        "name": "DevelGame",
+        "url": "https://develgame.com/p/develgame",
+        "avatar": "https://develgame.com/images/thumb/31pXTrddGd-pcKEaAaHW1w",
+        "public_key": "ed25519:QpsuWQq3WwsP1hqyzx+R5kg9QTZtwte+Gu/BHpNHtYs="
+      },
+      "signature": "ed25519:Wts6A858vJ+F94YKQSaq5BPMeReyFwG6A4oWGnfZX5nuq7tLLg2U2YnsS5QK4961pUb/KIKkZWWhXdnHn845CA=="
+    }
+  ],
+  "_ftl_snapshot": "Fetched 2026-12-16. The feed's title, feed_url and author were replaced (no signature covers them); the items are as served."
+}

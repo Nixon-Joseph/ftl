@@ -116,6 +116,64 @@
       }
     ]
   },
+  "develgame-personal-2026-12-16": {
+    "file": "develgame-personal-2026-12-16.ansybl",
+    "description": "Snapshot of a DevelGame personal feed on 2026-12-16 (feed-level fields redacted, items as served): every item carries and is signed by its own project's key (D12)",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://develgame.com/p/adventures-of-bob-the-greek#update-6",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/cinderwing#update-5",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-4",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-2",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-1",
+        "status": "valid",
+        "keyFromItem": true
+      }
+    ]
+  },
+  "develgame-project-2026-12-16": {
+    "file": "develgame-project-2026-12-16.ansybl",
+    "description": "Snapshot of DevelGame's live project feed, as served on 2026-12-16: signed by DevelGame's software, not FTL's, so it cross-checks FTL's port of the signing rules",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://develgame.com/p/develgame#update-4",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
   "extension-fields": {
     "file": "extension-fields.ansybl",
     "description": "Extension fields (_name) at every level: kept, never noted, not signed",

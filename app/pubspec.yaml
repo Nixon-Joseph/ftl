@@ -41,6 +41,7 @@ dependencies:
   url_launcher: ^6.3.3
   ansybl:
     path: ../packages/ansybl
+  http: ^1.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

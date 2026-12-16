@@ -69,12 +69,11 @@ void main() {
     expect(find.text('No feeds yet'), findsOneWidget);
   });
 
-  test('the database opens at schema version 1', () async {
+  test('a new database opens at the current schema version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
     final row = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(db.schemaVersion, 1);
-    expect(row.read<int>('user_version'), 1);
+    expect(row.read<int>('user_version'), db.schemaVersion);
   });
 }

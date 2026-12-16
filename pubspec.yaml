@@ -1,0 +1,11 @@
+# Workspace root: the Flutter version is pinned here and only here (D32).
+name: ftl_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+  flutter: 3.50.3
+
+workspace:
+  - app
+  - packages/ansybl

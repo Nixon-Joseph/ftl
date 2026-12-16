@@ -1,3 +1,4 @@
+import 'package:ansybl/ansybl.dart' show supportedVersions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,7 +60,7 @@ void main() {
 
     expect(find.widgetWithText(AppBar, 'About'), findsOneWidget);
     expect(find.text('0.0.1'), findsOneWidget);
-    expect(find.text('No versions yet'), findsOneWidget);
+    expect(find.text(supportedVersions.join(', ')), findsOneWidget);
     expect(find.textContaining('MIT'), findsOneWidget);
     expect(find.text('github.com/Nixon-Joseph/ftl'), findsOneWidget);
 

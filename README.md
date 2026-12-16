@@ -20,6 +20,23 @@ FTL isn't in any app store. Each release is published on [GitHub Releases](https
 
 Updates install over the previous version and keep your feeds and stars.
 
+### Checking it's really FTL
+Every release is signed with the same key. An APK signed with any other key isn't from this project, and Android won't install it as an update over FTL.
+
+The signing certificate's SHA-256 fingerprint:
+
+```
+eed7f6671551eb25cfe092297dbdca2616da02826f138b5e70b820a9ccadca5c
+```
+
+- **On a computer**, with the Android SDK's build tools: `apksigner verify --print-certs ftl-X.Y.Z.apk` prints it as `Signer #1 certificate SHA-256 digest`.
+- **On the phone**, with [AppVerifier](https://github.com/soupslurpr/AppVerifier): copy the two lines below and choose **Verify from clipboard**.
+  ```
+  com.devpirates.ftl
+  EE:D7:F6:67:15:51:EB:25:CF:E0:92:29:7D:BD:CA:26:16:DA:02:82:6F:13:8B:5E:70:B8:20:A9:CC:AD:CA:5C
+  ```
+- **With [Obtainium](https://github.com/ImranR98/Obtainium)**: add `https://github.com/Nixon-Joseph/ftl` as the source. Android itself refuses an update signed with a different key.
+
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 

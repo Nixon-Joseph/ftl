@@ -5,4 +5,9 @@ library;
 
 export 'src/canonical_json.dart';
 export 'src/crypto.dart';
+export 'src/detect.dart';
+export 'src/model/feed.dart';
+export 'src/model/item.dart';
+export 'src/read.dart';
+export 'src/v1_0/parser.dart' show UnreadableFeedException, parseFeed10;
 export 'src/versions.dart';

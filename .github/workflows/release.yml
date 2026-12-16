@@ -1,0 +1,164 @@
+# Pushing a tag vX.Y.Z publishes a signed APK and its SHA-256 on a GitHub
+# Release (D22). The tag must match the version in app/pubspec.yaml.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches app version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      version-code: ${{ steps.check.outputs.version-code }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag and work out the version code
+        id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tag_version="${TAG#v}"
+          app_version="$(yq '.version' app/pubspec.yaml)"
+          app_version="${app_version%%+*}"
+          if [ "$tag_version" != "$app_version" ]; then
+            echo "::error::Tag $TAG doesn't match app/pubspec.yaml version $app_version."
+            exit 1
+          fi
+          if ! [[ "$tag_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
+            echo "::error::Version $tag_version must be MAJOR.MINOR.PATCH, with MINOR and PATCH under 100."
+            exit 1
+          fi
+          major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
+          version_code=$(( major * 10000 + minor * 100 + patch ))
+          # 0.0.x releases only test the pipeline (D30).
+          prerelease=false
+          if [ "$major" = 0 ] && [ "$minor" = 0 ]; then prerelease=true; fi
+          {
+            echo "version=$tag_version"
+            echo "version-code=$version_code"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "FTL $tag_version, versionCode $version_code, prerelease $prerelease"
+
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Signed APK on a GitHub Release
+    needs: [version, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      VERSION_CODE: ${{ needs.version.outputs.version-code }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
+    steps:
+      - name: Check out (full history, for the release notes)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Set up Flutter (version pinned in pubspec.yaml, D32)
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Get packages (lockfile as committed)
+        run: flutter pub get --enforce-lockfile
+
+      - name: Restore the release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is missing."
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      - name: Build the signed release APK
+        working-directory: app
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Check the signature and name the files
+        run: |
+          apk=app/build/app/outputs/flutter-apk/app-release.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
+          certs="$("$apksigner" verify --print-certs "$apk")"
+          echo "$certs"
+          if grep -q "CN=Android Debug" <<< "$certs"; then
+            echo "::error::The release APK is signed with the debug key."
+            exit 1
+          fi
+          mkdir dist
+          cp "$apk" "dist/ftl-$VERSION.apk"
+          (cd dist && sha256sum "ftl-$VERSION.apk" > "ftl-$VERSION.apk.sha256" && cat "ftl-$VERSION.apk.sha256")
+
+      - name: Write the release notes
+        run: |
+          previous="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          {
+            echo "FTL $VERSION for Android."
+            echo
+            echo "Install \`ftl-$VERSION.apk\`. To check the download: \`sha256sum -c ftl-$VERSION.apk.sha256\`."
+            echo
+            if [ -n "$previous" ]; then
+              echo "## Changes since $previous"
+              git log --no-merges --pretty='- %s' "$previous..$GITHUB_REF_NAME"
+            else
+              echo "## Changes"
+              git log --no-merges --pretty='- %s' "$GITHUB_REF_NAME"
+            fi
+          } > dist/notes.md
+          cat dist/notes.md
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/ftl-$VERSION.apk" "dist/ftl-$VERSION.apk.sha256" \
+            --verify-tag --title "FTL $VERSION" --notes-file dist/notes.md "${flags[@]}"

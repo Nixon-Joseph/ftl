@@ -4,4 +4,5 @@
 library;
 
 export 'src/canonical_json.dart';
+export 'src/crypto.dart';
 export 'src/versions.dart';

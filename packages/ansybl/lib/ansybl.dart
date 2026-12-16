@@ -1,8 +1,6 @@
-/// Support for doing something awesome.
+/// Reading and checking Ansybl feeds: signed feeds, an alternative to RSS.
 ///
-/// More dartdocs go here.
+/// Plain Dart, with no Flutter and no I/O besides an injected HTTP client.
 library;
 
-export 'src/ansybl_base.dart';
-
-// TODO: Export any libraries intended for clients of this package.
+export 'src/versions.dart';

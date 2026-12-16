@@ -26,11 +26,29 @@ final class FeedNotSupported extends ReadResult {
   const FeedNotSupported(super.version);
 }
 
+/// Why a document is [FeedUnreadable], so the app can say it plainly (F1).
+enum UnreadableKind {
+  /// An HTML page: "This is a web page, not an Ansybl feed." (F1)
+  webPage,
+
+  /// Not JSON at all (and not a web page), such as an RSS feed.
+  notJson,
+
+  /// JSON, but not an Ansybl document.
+  notAnsybl,
+
+  /// An Ansybl 1.0 document missing what every feed needs (F4).
+  missingRequired,
+}
+
 /// Not a feed FTL can read: not JSON, not Ansybl, or missing what every
 /// feed needs (F4).
 final class FeedUnreadable extends ReadResult {
-  const FeedUnreadable(super.version, this.reason);
+  const FeedUnreadable(super.version, this.kind, this.reason);
 
+  final UnreadableKind kind;
+
+  /// Details in plain words.
   final String reason;
 }
 
@@ -45,20 +63,48 @@ ReadResult readFeedDocument(String text) {
   try {
     document = jsonDecode(text);
   } on FormatException {
-    return const FeedUnreadable(_unknown, 'The document is not valid JSON');
+    return _looksLikeHtml(text)
+        ? const FeedUnreadable(
+            _unknown,
+            UnreadableKind.webPage,
+            'This is a web page, not an Ansybl feed',
+          )
+        : const FeedUnreadable(
+            _unknown,
+            UnreadableKind.notJson,
+            'The document is not valid JSON',
+          );
   }
 
   final version = detectVersion(document);
   switch (version) {
     case VersionInfo(shape: DocumentShape.unknown):
-      return FeedUnreadable(version, 'The document is not an Ansybl feed');
+      return FeedUnreadable(
+        version,
+        UnreadableKind.notAnsybl,
+        'The document is not an Ansybl feed',
+      );
     case VersionInfo(support: Support.none):
       return FeedNotSupported(version);
     default:
       try {
         return FeedRead(version, parseFeed10(document));
       } on UnreadableFeedException catch (e) {
-        return FeedUnreadable(version, e.message);
+        return FeedUnreadable(
+          version,
+          UnreadableKind.missingRequired,
+          e.message,
+        );
       }
   }
 }
+
+final _html = RegExp(
+  r'^\s*(<!--.*?-->\s*)*<(!doctype\s+html|html|head|body)[\s>]',
+  caseSensitive: false,
+  dotAll: true,
+);
+
+/// An HTML page rather than some other non-JSON text (an RSS feed, say).
+bool _looksLikeHtml(String text) =>
+    _html.hasMatch(text.length > 4096 ? text.substring(0, 4096) : text);

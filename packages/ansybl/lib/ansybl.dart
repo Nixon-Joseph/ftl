@@ -4,6 +4,7 @@
 library;
 
 export 'src/canonical_json.dart';
+export 'src/client.dart';
 export 'src/crypto.dart';
 export 'src/detect.dart';
 export 'src/model/feed.dart';

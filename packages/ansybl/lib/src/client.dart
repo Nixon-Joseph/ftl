@@ -103,7 +103,7 @@ final class FeedClient {
       final status = response.statusCode;
 
       if (const {301, 302, 303, 307, 308}.contains(status)) {
-        await _discard(response);
+        _discard(response);
         final location = response.headers['location'];
         if (location == null) {
           return FetchFailed(
@@ -145,12 +145,12 @@ final class FeedClient {
       }
 
       if (status == 304) {
-        await _discard(response);
+        _discard(response);
         return FetchNotModified(finalUrl: current, permanentUrl: permanentUrl);
       }
 
       if (status < 200 || status > 299) {
-        await _discard(response);
+        _discard(response);
         return FetchFailed(
           FetchError.httpError,
           'The server answered $status',
@@ -160,7 +160,7 @@ final class FeedClient {
 
       final length = response.contentLength;
       if (length != null && length > maxBytes) {
-        await _discard(response);
+        _discard(response);
         return _tooLarge();
       }
 
@@ -201,8 +201,11 @@ final class FeedClient {
 
   static bool _isHttps(Uri url) => url.isScheme('https') && url.host.isNotEmpty;
 
-  static Future<void> _discard(http.StreamedResponse response) =>
-      response.stream.listen(null).cancel();
+  /// Stops reading a body FTL doesn't need. The cancel isn't awaited:
+  /// nothing depends on it, and awaiting it can stall in zones that don't
+  /// run root-zone microtasks, such as Flutter's widget tests.
+  static void _discard(http.StreamedResponse response) =>
+      unawaited(response.stream.listen(null).cancel());
 }
 
 /// What a fetch came to.

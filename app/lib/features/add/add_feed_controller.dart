@@ -1,0 +1,235 @@
+import 'package:ansybl/ansybl.dart' as a;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database.dart';
+import '../../providers.dart';
+import '../../sync/loader.dart';
+import '../../trust/labels.dart';
+import 'feed_address.dart';
+import 'messages.dart';
+
+/// Where adding a feed is (F1).
+sealed class AddFeedState {
+  const AddFeedState();
+}
+
+final class AddIdle extends AddFeedState {
+  const AddIdle();
+}
+
+final class AddLoading extends AddFeedState {
+  const AddLoading(this.url);
+  final Uri url;
+}
+
+/// The address was refused, or the feed couldn't be fetched or read.
+final class AddProblem extends AddFeedState {
+  const AddProblem(this.message);
+  final String message;
+}
+
+/// The feed is followed already: open it instead of adding it twice.
+final class AddAlreadyFollowing extends AddFeedState {
+  const AddAlreadyFollowing(this.feed);
+  final Feed feed;
+}
+
+/// What the feed is, before anything is stored (D13).
+final class AddPreview extends AddFeedState {
+  const AddPreview(this.preview);
+  final FeedPreview preview;
+}
+
+final class AddFollowing extends AddFeedState {
+  const AddFollowing(this.preview);
+  final FeedPreview preview;
+}
+
+final class AddFollowed extends AddFeedState {
+  const AddFollowed({required this.feedId, required this.title});
+  final int feedId;
+  final String title;
+}
+
+/// A fetched feed, ready to show and follow.
+final class FeedPreview {
+  FeedPreview({
+    required this.url,
+    required this.version,
+    required this.fetch,
+    this.feed,
+    this.checks = const [],
+    this.labels = const {},
+    this.keptFeedId,
+  });
+
+  /// The address to store: the end of any permanent redirects (F3).
+  final Uri url;
+  final a.VersionInfo version;
+  final a.FetchOk fetch;
+
+  /// Null when the version can't be read yet (F6).
+  final a.Feed? feed;
+  final List<a.ItemCheck> checks;
+
+  /// How many items get each label (D12).
+  final Map<ItemLabel, int> labels;
+
+  /// A feed kept for its starred items, joined up again on follow (D14).
+  final int? keptFeedId;
+
+  bool get readable => feed != null;
+
+  String get title {
+    final title = feed?.title.trim() ?? '';
+    return title.isNotEmpty ? title : url.host;
+  }
+
+  /// The newest item by its published date, else the first.
+  a.Item? get newestItem {
+    final items = feed?.items ?? const [];
+    if (items.isEmpty) return null;
+    return items.reduce((best, item) {
+      final b = best.published, i = item.published;
+      if (i == null) return best;
+      if (b == null) return item;
+      return i.isAfter(b) ? item : best;
+    });
+  }
+}
+
+final addFeedProvider =
+    NotifierProvider.autoDispose<AddFeedController, AddFeedState>(
+      AddFeedController.new,
+    );
+
+class AddFeedController extends Notifier<AddFeedState> {
+  int _request = 0;
+
+  @override
+  AddFeedState build() => const AddIdle();
+
+  /// Fetches [input] and shows what it is. Stores nothing.
+  Future<void> preview(String input) async {
+    final request = ++_request;
+    final address = parseFeedAddress(input);
+    final Uri url;
+    switch (address) {
+      case AddressRefused(:final message):
+        state = AddProblem(message);
+        return;
+      case AddressOk():
+        url = address.url;
+    }
+
+    final store = ref.read(feedStoreProvider);
+    final known = await store.findByUrl([url]);
+    if (request != _request) return;
+    if (known != null && known.followed) {
+      state = AddAlreadyFollowing(known);
+      return;
+    }
+
+    state = AddLoading(url);
+    final outcome = await ref.read(feedLoaderProvider).load(url);
+    if (request != _request) return;
+
+    switch (outcome) {
+      case LoadFailed(:final failure):
+        state = AddProblem(fetchFailureMessage(failure));
+      case LoadNotModified():
+        // Never sent: there are no validators before a feed is followed.
+        state = const AddProblem('The server sent nothing to read.');
+      case Loaded(:final fetch, :final checked):
+        final stored = fetch.permanentUrl ?? url;
+        final match = await store.findByUrl({url, stored, fetch.finalUrl});
+        if (request != _request) return;
+        if (match != null && match.followed) {
+          state = AddAlreadyFollowing(match);
+          return;
+        }
+        state = switch (checked.result) {
+          a.FeedUnreadable() && final r => AddProblem(unreadableMessage(r)),
+          a.FeedNotSupported(:final version) => AddPreview(
+            FeedPreview(
+              url: stored,
+              version: version,
+              fetch: fetch,
+              keptFeedId: match?.id,
+            ),
+          ),
+          a.FeedRead(:final version, :final feed) => AddPreview(
+            FeedPreview(
+              url: stored,
+              version: version,
+              fetch: fetch,
+              feed: feed,
+              checks: checked.checks,
+              labels: await _labels(feed, checked.checks),
+              keptFeedId: match?.id,
+            ),
+          ),
+        };
+    }
+  }
+
+  Future<Map<ItemLabel, int>> _labels(
+    a.Feed feed,
+    List<a.ItemCheck> checks,
+  ) async {
+    final trusted = await ref
+        .read(feedStoreProvider)
+        .trustedKeysOfFollowedFeeds();
+    final own = feed.author.publicKey?.encoded;
+    if (own != null) trusted.add(own);
+    final counts = <ItemLabel, int>{};
+    for (final check in checks) {
+      final label = labelFor(
+        status: check.status,
+        signedBy: check.key?.encoded,
+        trustedKeys: trusted,
+      );
+      counts[label] = (counts[label] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// Follows the previewed feed: the first and only time it's stored.
+  Future<void> follow() async {
+    final current = state;
+    if (current is! AddPreview) return;
+    final p = current.preview;
+    state = AddFollowing(p);
+    final writer = ref.read(feedWriterProvider);
+    try {
+      final id = switch (p.feed) {
+        final feed? => await writer.saveRead(
+          feedId: p.keptFeedId,
+          url: p.url,
+          feed: feed,
+          version: p.version,
+          checks: p.checks,
+          etag: p.fetch.etag,
+          lastModified: p.fetch.lastModified,
+        ),
+        null => await writer.followNotSupported(
+          feedId: p.keptFeedId,
+          url: p.url,
+          version: p.version,
+          appVersion: await ref.read(appVersionProvider.future),
+        ),
+      };
+      if (!ref.mounted) return;
+      state = AddFollowed(feedId: id, title: p.title);
+    } on Object catch (e) {
+      if (!ref.mounted) return;
+      state = AddProblem("Couldn't save the feed: $e");
+    }
+  }
+
+  /// Back to an empty form, e.g. when the address is edited.
+  void clear() {
+    _request++;
+    state = const AddIdle();
+  }
+}

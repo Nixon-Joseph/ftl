@@ -23,7 +23,10 @@ val releaseStoreFile = signingValue("ANDROID_KEYSTORE_PATH", "storeFile")
 
 android {
     namespace = "com.devpirates.ftl"
-    compileSdk = flutter.compileSdkVersion
+    // receive_sharing_intent (D36) needs API 37 to compile against. This
+    // only sets the APIs available when building; targetSdk and minSdk,
+    // which decide behaviour and which phones can install FTL, are Flutter's.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

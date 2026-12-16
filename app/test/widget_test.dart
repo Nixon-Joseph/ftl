@@ -1,62 +1,125 @@
-import 'package:ansybl/ansybl.dart' show supportedVersions;
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ansybl/ansybl.dart' show FeedClient, supportedVersions;
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
 import 'package:ftl/main.dart';
 import 'package:ftl/providers.dart';
+import 'package:ftl/sync/loader.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-Future<void> pumpApp(WidgetTester tester) async {
+String fixture(String name) =>
+    File('../packages/ansybl/test/fixtures/1.0/$name').readAsStringSync();
+
+const feedUrl = 'https://fixtures.example/feed.ansybl';
+
+/// A fake web: address to document. Anything else is a 404.
+class FakeWeb {
+  final pages = <String, String>{};
+  final requested = <Uri>[];
+
+  late final client = MockClient((request) async {
+    requested.add(request.url);
+    final page = pages[request.url.toString()];
+    return page == null
+        ? http.Response('', 404)
+        : http.Response.bytes(utf8.encode(page), 200);
+  });
+}
+
+class Harness {
+  Harness(this.tester);
+
+  final WidgetTester tester;
   final db = AppDatabase(NativeDatabase.memory());
-  addTearDown(db.close);
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        packageInfoProvider.overrideWith(
-          (ref) async => PackageInfo(
-            appName: 'FTL',
-            packageName: 'com.devpirates.ftl',
-            version: '0.0.1',
-            buildNumber: '1',
+  final web = FakeWeb();
+  final shares = StreamController<String>.broadcast();
+
+  Future<void> pump() async {
+    addTearDown(db.close);
+    addTearDown(shares.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          packageInfoProvider.overrideWith(
+            (ref) async => PackageInfo(
+              appName: 'FTL',
+              packageName: 'com.devpirates.ftl',
+              version: '0.0.1',
+              buildNumber: '1',
+            ),
           ),
-        ),
-      ],
-      child: const FtlApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
+          httpClientProvider.overrideWithValue(web.client),
+          // Widget tests run on fake time, where isolates never finish.
+          feedLoaderProvider.overrideWith(
+            (ref) => FeedLoader(
+              FeedClient(client: web.client, userAgent: 'test'),
+              readAndCheck: readAndCheck,
+            ),
+          ),
+          sharedTextProvider.overrideWithValue(shares.stream),
+        ],
+        child: const FtlApp(),
+      ),
+    );
+    await settle();
+  }
+
+  Future<void> settle() async {
+    for (var i = 0; i < 5; i++) {
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 10),
+      );
+    }
+  }
+
+  /// Unmounts the app so Drift's stream queries stop before the test ends.
+  Future<void> finish() async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> addViaScreen(String address) async {
+    await tester.tap(find.byTooltip('Add feed'));
+    await settle();
+    await tester.enterText(find.byType(TextField), address);
+    await tester.tap(find.text('Preview'));
+    await settle();
+  }
 }
 
 void main() {
   testWidgets('the app starts on an empty feed list that says how to add one', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final h = Harness(tester);
+    await h.pump();
 
     expect(find.widgetWithText(AppBar, 'FTL'), findsOneWidget);
     expect(find.text('No feeds yet'), findsOneWidget);
     expect(find.textContaining('share a link to FTL'), findsOneWidget);
-  });
-
-  testWidgets('adding a feed says it is not ready yet', (tester) async {
-    await pumpApp(tester);
-
-    await tester.tap(find.byTooltip('Add feed'));
-    await tester.pump();
-
-    expect(find.textContaining("isn't ready yet"), findsOneWidget);
+    await h.finish();
   });
 
   testWidgets('About shows the version, licence and source, and goes back', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final h = Harness(tester);
+    await h.pump();
 
     await tester.tap(find.byTooltip('About'));
-    await tester.pumpAndSettle();
+    await h.settle();
 
     expect(find.widgetWithText(AppBar, 'About'), findsOneWidget);
     expect(find.text('0.0.1'), findsOneWidget);
@@ -65,8 +128,220 @@ void main() {
     expect(find.text('github.com/Nixon-Joseph/ftl'), findsOneWidget);
 
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await h.settle();
     expect(find.text('No feeds yet'), findsOneWidget);
+    await h.finish();
+  });
+
+  group('Add feed (F1)', () {
+    testWidgets('preview, then Follow: stored only on Follow, then listed', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+
+      await h.addViaScreen('fixtures.example/feed.ansybl');
+      expect(find.text('FTL test feed'), findsOneWidget);
+      expect(find.text('by Ada Test'), findsOneWidget);
+      expect(find.textContaining('Ansybl 1.0 · 3 items'), findsOneWidget);
+      expect(find.textContaining('Newest: Third'), findsOneWidget);
+      expect(find.text('3 items are signed by this feed'), findsOneWidget);
+      expect(await h.db.select(h.db.feeds).get(), isEmpty);
+
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+
+      expect(find.widgetWithText(AppBar, 'FTL'), findsOneWidget);
+      expect(find.text('Following FTL test feed'), findsOneWidget);
+      expect(find.text('FTL test feed'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget, reason: 'unread count');
+      final feed = (await h.db.select(h.db.feeds).get()).single;
+      expect(feed.url, feedUrl);
+      expect(await h.db.select(h.db.items).get(), hasLength(3));
+      await h.finish();
+    });
+
+    testWidgets('an http:// address is refused with the reason (D15)', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      await h.pump();
+      await h.addViaScreen('http://fixtures.example/feed.ansybl');
+      expect(
+        find.textContaining('FTL only follows https:// feeds'),
+        findsOneWidget,
+      );
+      expect(h.web.requested, isEmpty);
+      await h.finish();
+    });
+
+    testWidgets('a web page, a 404 and a non-feed get their messages', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages['https://fixtures.example/page'] = fixture('web-page.txt');
+      h.web.pages['https://fixtures.example/json'] = '{"hello": 1}';
+      await h.pump();
+
+      await h.addViaScreen('https://fixtures.example/page');
+      expect(
+        find.text(
+          'This is a web page, not an Ansybl feed. Finding feeds from web '
+          'pages comes in a later version.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byType(TextField),
+        'https://fixtures.example/gone',
+      );
+      await tester.tap(find.text('Preview'));
+      await h.settle();
+      expect(
+        find.text('There is no feed at this address (HTTP 404).'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byType(TextField),
+        'https://fixtures.example/json',
+      );
+      await tester.tap(find.text('Preview'));
+      await h.settle();
+      expect(
+        find.text("This address doesn't serve an Ansybl feed."),
+        findsOneWidget,
+      );
+      await h.finish();
+    });
+
+    testWidgets('a newer major version can be followed, to read later (F6)', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('version-2.0.ansybl');
+      await h.pump();
+
+      await h.addViaScreen(feedUrl);
+      expect(find.textContaining("can't read yet"), findsOneWidget);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      expect(find.text("Uses a version FTL can't read yet"), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets('a feed already followed is recognised, not added twice', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+      await h.addViaScreen(feedUrl);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+
+      await h.addViaScreen(feedUrl);
+      expect(find.text('You already follow FTL test feed.'), findsOneWidget);
+      expect(find.text('Follow'), findsNothing);
+      expect(await h.db.select(h.db.feeds).get(), hasLength(1));
+      await h.finish();
+    });
+
+    testWidgets('a shared link opens Add feed with a preview', (tester) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+
+      h.shares.add('Look at this feed: $feedUrl.');
+      await h.settle();
+      expect(find.widgetWithText(AppBar, 'Add feed'), findsOneWidget);
+      expect(find.text(feedUrl), findsOneWidget);
+      expect(find.text('FTL test feed'), findsOneWidget);
+      expect(find.text('Follow'), findsOneWidget);
+      await h.finish();
+    });
+  });
+
+  group('the feed list (F2)', () {
+    testWidgets('Unfollow asks first, then removes the feed', (tester) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+      await h.addViaScreen(feedUrl);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+
+      await tester.longPress(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.text('Unfollow'));
+      await h.settle();
+      expect(find.text('Unfollow FTL test feed?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Unfollow'));
+      await h.settle();
+
+      expect(find.text('No feeds yet'), findsOneWidget);
+      expect(await h.db.select(h.db.feeds).get(), isEmpty);
+      await h.finish();
+    });
+
+    testWidgets('a feed with failed checks shows a warning mark', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('changed-body.ansybl');
+      await h.pump();
+      await h.addViaScreen(feedUrl);
+      expect(find.textContaining("match its signature"), findsOneWidget);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+
+      await tester.tap(find.byTooltip('Warnings'));
+      await h.settle();
+      expect(
+        find.textContaining("doesn't pass the signature check"),
+        findsOneWidget,
+      );
+      await h.finish();
+    });
+
+    testWidgets('sorting by title is remembered', (tester) async {
+      final h = Harness(tester);
+      final now = DateTime.now();
+      for (final (title, changed) in [
+        ('Beta', now.subtract(const Duration(days: 3))),
+        ('alpha', now.subtract(const Duration(days: 9))),
+        ('Gamma', now.subtract(const Duration(hours: 1))),
+      ]) {
+        await h.db
+            .into(h.db.feeds)
+            .insert(
+              FeedsCompanion.insert(
+                url: 'https://fixtures.example/$title',
+                addedAt: now,
+                title: Value(title),
+                lastChangeAt: Value(changed),
+                lastFetchAt: Value(now),
+              ),
+            );
+      }
+      await h.pump();
+
+      List<String> order() => [
+        for (final t in tester.widgetList<ListTile>(find.byType(ListTile)))
+          ((t.title! as Text).data!),
+      ];
+      expect(order(), ['Gamma', 'Beta', 'alpha']);
+
+      await tester.tap(find.byTooltip('Sort'));
+      await h.settle();
+      await tester.tap(find.text('By title'));
+      await h.settle();
+      expect(order(), ['alpha', 'Beta', 'Gamma']);
+      expect((await h.db.select(h.db.settings).getSingle()).value, 'title');
+      await h.finish();
+    });
   });
 
   test('a new database opens at the current schema version', () async {

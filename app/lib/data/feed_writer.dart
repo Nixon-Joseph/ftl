@@ -99,6 +99,35 @@ final class FeedWriter {
     });
   }
 
+  /// Follows a feed of a version this FTL can't read yet (F1, F6): stored
+  /// by address alone, to be read after FTL updates. With [feedId], follows
+  /// a feed kept for its starred items again (D14). Returns the feed's id.
+  Future<int> followNotSupported({
+    int? feedId,
+    required Uri url,
+    required a.VersionInfo version,
+    required String appVersion,
+  }) async {
+    final now = _clock();
+    final int id;
+    if (feedId == null) {
+      id = await _db
+          .into(_db.feeds)
+          .insert(FeedsCompanion.insert(url: '$url', addedAt: now));
+    } else {
+      id = feedId;
+      await (_db.update(_db.feeds)..where((f) => f.id.equals(id))).write(
+        FeedsCompanion(url: Value('$url'), followed: const Value(true)),
+      );
+    }
+    await saveNotSupported(
+      feedId: id,
+      version: version,
+      appVersion: appVersion,
+    );
+    return id;
+  }
+
   /// A feed of a version this FTL can't read: remembered with the app
   /// version, so it's tried again only after FTL updates (F6).
   Future<void> saveNotSupported({

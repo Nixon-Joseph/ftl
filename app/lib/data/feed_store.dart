@@ -1,0 +1,164 @@
+import 'package:drift/drift.dart';
+
+import 'database.dart';
+
+/// How the feed list is sorted (F2).
+enum FeedSort {
+  /// The feed with the newest item first.
+  newest,
+  title,
+}
+
+/// Why a feed shows a warning mark in the list (F2).
+enum FeedWarning {
+  /// Some stored items' signatures don't match or can't be checked.
+  failedChecks,
+
+  /// The feed names a key the person hasn't trusted yet (D16).
+  keyChanged,
+
+  /// The feed's version is one this FTL can't read (F6).
+  unsupported,
+
+  /// The feed has been failing to refresh for over a day.
+  failing,
+}
+
+/// A followed feed as the list shows it.
+final class FeedListEntry {
+  const FeedListEntry({
+    required this.feed,
+    required this.unread,
+    required this.failedChecks,
+    required this.pendingKey,
+  });
+
+  final Feed feed;
+  final int unread;
+  final int failedChecks;
+  final bool pendingKey;
+
+  /// The title to show: the feed's, or its host if it has none.
+  String get displayTitle {
+    final title = feed.title.trim();
+    return title.isNotEmpty ? title : Uri.parse(feed.url).host;
+  }
+
+  List<FeedWarning> warnings(DateTime now) => [
+    if (failedChecks > 0) FeedWarning.failedChecks,
+    if (pendingKey) FeedWarning.keyChanged,
+    if (feed.support == 'none') FeedWarning.unsupported,
+    if (feed.lastError != null &&
+        now.difference(feed.lastSuccessAt ?? feed.addedAt) >
+            const Duration(days: 1))
+      FeedWarning.failing,
+  ];
+}
+
+/// Reading the feed list, and the changes it offers.
+final class FeedStore {
+  FeedStore(this._db);
+
+  final AppDatabase _db;
+
+  static const _sortKey = 'feeds.sort';
+
+  /// Every followed feed, with its unread count and warning signals, kept
+  /// up to date as the database changes.
+  Stream<List<FeedListEntry>> watchFeedList(FeedSort sort) {
+    final order = switch (sort) {
+      FeedSort.newest => 'f.last_change_at IS NULL, f.last_change_at DESC, f.title COLLATE NOCASE',
+      FeedSort.title => 'f.title COLLATE NOCASE, f.url',
+    };
+    return _db
+        .customSelect(
+          'SELECT f.*, '
+          '(SELECT COUNT(*) FROM items i WHERE i.feed_id = f.id AND i.read = 0 '
+          'AND i.removed_by_publisher = 0) AS unread, '
+          "(SELECT COUNT(*) FROM items i WHERE i.feed_id = f.id AND i.signature_status <> 'valid' "
+          'AND i.removed_by_publisher = 0) AS failed_checks, '
+          "EXISTS (SELECT 1 FROM feed_keys k WHERE k.feed_id = f.id AND k.status = 'pending') "
+          'AS pending_key '
+          'FROM feeds f WHERE f.followed = 1 '
+          'ORDER BY $order',
+          readsFrom: {_db.feeds, _db.items, _db.feedKeys},
+        )
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              FeedListEntry(
+                feed: _db.feeds.map(row.data),
+                unread: row.read<int>('unread'),
+                failedChecks: row.read<int>('failed_checks'),
+                pendingKey: row.read<bool>('pending_key'),
+              ),
+          ],
+        );
+  }
+
+  /// The known feed at any of [urls]: followed, or kept for its starred
+  /// items (D14).
+  Future<Feed?> findByUrl(Iterable<Uri> urls) async {
+    final texts = {for (final u in urls) '$u'};
+    final rows = await (_db.select(
+      _db.feeds,
+    )..where((f) => f.url.isIn(texts))).get();
+    return rows.where((f) => f.followed).firstOrNull ?? rows.firstOrNull;
+  }
+
+  /// Every trusted key of every followed feed, for labelling items (D12).
+  Future<Set<String>> trustedKeysOfFollowedFeeds() async {
+    final query =
+        _db.select(_db.feedKeys).join([
+          innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.feedKeys.feedId)),
+        ])..where(
+          _db.feeds.followed.equals(true) &
+              _db.feedKeys.status.equalsValue(KeyStatus.trusted),
+        );
+    return {
+      for (final row in await query.get()) row.readTable(_db.feedKeys).key,
+    };
+  }
+
+  /// Stops following a feed: deletes its items except starred ones, which
+  /// stay with the feed's name (D14). The feed row goes too when nothing is
+  /// starred.
+  Future<void> unfollow(int feedId) => _db.transaction(() async {
+    await (_db.delete(
+      _db.items,
+    )..where((i) => i.feedId.equals(feedId) & i.starred.equals(false))).go();
+    await (_db.delete(
+      _db.feedKeys,
+    )..where((k) => k.feedId.equals(feedId))).go();
+    final starred = await (_db.select(
+      _db.items,
+    )..where((i) => i.feedId.equals(feedId))).get();
+    if (starred.isEmpty) {
+      await (_db.delete(_db.feeds)..where((f) => f.id.equals(feedId))).go();
+    } else {
+      await (_db.update(_db.feeds)..where((f) => f.id.equals(feedId))).write(
+        const FeedsCompanion(
+          followed: Value(false),
+          etag: Value(null),
+          lastModified: Value(null),
+          failureCount: Value(0),
+          nextAttemptAt: Value(null),
+        ),
+      );
+    }
+  });
+
+  Stream<FeedSort> watchSort() =>
+      (_db.select(
+        _db.settings,
+      )..where((s) => s.key.equals(_sortKey))).watchSingleOrNull().map(
+        (row) => FeedSort.values.asNameMap()[row?.value] ?? FeedSort.newest,
+      );
+
+  Future<void> setSort(FeedSort sort) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(key: _sortKey, value: sort.name),
+      );
+}

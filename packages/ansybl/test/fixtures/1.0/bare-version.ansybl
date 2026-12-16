@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "title": "FTL test feed",
+  "home_page_url": "https://fixtures.example/",
+  "feed_url": "https://fixtures.example/feed.ansybl",
+  "description": "A feed made by tool/make_fixtures.dart for tests",
+  "icon": "https://fixtures.example/icon.png",
+  "language": "en",
+  "author": {
+    "name": "Ada Test",
+    "public_key": "ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "url": "https://fixtures.example/ada",
+    "avatar": "https://fixtures.example/ada.png"
+  },
+  "items": [
+    {
+      "id": "https://fixtures.example/p/1",
+      "url": "https://fixtures.example/p/1",
+      "date_published": "2026-12-11T09:00:00Z",
+      "content_text": "Item 1",
+      "signature": "ed25519:pc+xLzsLdH6q4Bsn5lGhPb1D95Lla5pvuQpyvRVAmW5yF2xkrMtdKao5Q3p9/8MjIWYdLqjYOfQhW40yn0ZqDw=="
+    }
+  ]
+}

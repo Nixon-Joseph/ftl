@@ -1,0 +1,461 @@
+{
+  "bare-version": {
+    "file": "bare-version.ansybl",
+    "description": "The version written as \"1.0\" instead of the URI: read fully, with a note",
+    "result": "read",
+    "support": "full",
+    "notePaths": [
+      "version"
+    ],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "changed-body": {
+    "file": "changed-body.ansybl",
+    "description": "The second item's HTML was changed after signing",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "changed-signed-fields": {
+    "file": "changed-signed-fields.ansybl",
+    "description": "Signed fields changed after signing: url, date_published, title, an attachment url, in_reply_to",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/5",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/4",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "mismatch",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "changed-unsigned-fields": {
+    "file": "changed-unsigned-fields.ansybl",
+    "description": "Fields the signature does not cover changed after signing; every item still matches",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "data-uri": {
+    "file": "data-uri.ansybl",
+    "description": "Attachments with a data_uri, which the signature doesn't cover: swapping it keeps the item valid",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "develgame-personal-2026-12-16": {
+    "file": "develgame-personal-2026-12-16.ansybl",
+    "description": "Snapshot of a DevelGame personal feed on 2026-12-16 (feed-level fields redacted, items as served): every item carries and is signed by its own project's key (D12)",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://develgame.com/p/adventures-of-bob-the-greek#update-6",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/cinderwing#update-5",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-4",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-2",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-1",
+        "status": "valid",
+        "keyFromItem": true
+      }
+    ]
+  },
+  "develgame-project-2026-12-16": {
+    "file": "develgame-project-2026-12-16.ansybl",
+    "description": "Snapshot of DevelGame's live project feed, as served on 2026-12-16: signed by DevelGame's software, not FTL's, so it cross-checks FTL's port of the signing rules",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://develgame.com/p/develgame#update-4",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://develgame.com/p/develgame#update-1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "extension-fields": {
+    "file": "extension-fields.ansybl",
+    "description": "Extension fields (_name) at every level: kept, never noted, not signed",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": true
+      }
+    ]
+  },
+  "feed-key-malformed": {
+    "file": "feed-key-malformed.ansybl",
+    "description": "The feed's key is malformed: items without their own author can't be checked; one with its own key can",
+    "result": "read",
+    "support": "full",
+    "notePaths": [
+      "author.public_key"
+    ],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "malformed",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "item-own-key": {
+    "file": "item-own-key.ansybl",
+    "description": "An aggregated feed: items carry their own author and key, checked against that key (D12)",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/4",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "mismatch",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "js-truthiness": {
+    "file": "js-truthiness.ansybl",
+    "description": "Empty strings and zeros the reference leaves out of signing data (title \"\", size_in_bytes 0, alt_text \"\", author url \"\"). Signed by FTL's port; DevelGame snapshots cross-check it",
+    "result": "read",
+    "support": "full",
+    "notePaths": [
+      "items[2].author.url"
+    ],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": true
+      }
+    ]
+  },
+  "no-author-key": {
+    "file": "no-author-key.ansybl",
+    "description": "The feed's author has no public key (F4)",
+    "result": "unreadable",
+    "unreadableKind": "missingRequired"
+  },
+  "no-items": {
+    "file": "no-items.ansybl",
+    "description": "No items list: not an Ansybl document FTL can read",
+    "result": "unreadable",
+    "unreadableKind": "notAnsybl"
+  },
+  "schema-breaks": {
+    "file": "schema-breaks.ansybl",
+    "description": "Small breaks of the schema: read anyway, with notes (F4). An item without an id and a repeated id are left out",
+    "result": "read",
+    "support": "full",
+    "notePaths": [
+      "home_page_url",
+      "items[0].url",
+      "items[1].tags",
+      "items[2]",
+      "items[3].subtitle",
+      "items[4]",
+      "language",
+      "subtitle",
+      "title"
+    ],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/4",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "signing-data-incomplete": {
+    "file": "signing-data-incomplete.ansybl",
+    "description": "Items the reference can't build signing data for: no date_published, an attachment without mime_type, no signature at all",
+    "result": "read",
+    "support": "full",
+    "notePaths": [
+      "items[0].date_published",
+      "items[1].attachments[0].mime_type",
+      "items[2]"
+    ],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "malformed",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "malformed",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "malformed",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "sloppy-base64": {
+    "file": "sloppy-base64.ansybl",
+    "description": "Signatures and keys in forms Node accepts but the format does not: couldn't be checked, never a mismatch",
+    "result": "read",
+    "support": "full",
+    "notePaths": [
+      "items[3].author.public_key"
+    ],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/5",
+        "status": "malformed",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/4",
+        "status": "malformed",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "malformed",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "malformed",
+        "keyFromItem": true
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "valid": {
+    "file": "valid.ansybl",
+    "description": "Three valid items signed with the feed key: Markdown with an attachment, HTML, and plain text",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "version-1.2": {
+    "file": "version-1.2.ansybl",
+    "description": "A newer 1.x in the 1.0 layout: read as 1.0, partially (D9)",
+    "result": "read",
+    "support": "partial",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "valid",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "valid",
+        "keyFromItem": false
+      }
+    ]
+  },
+  "version-2.0": {
+    "file": "version-2.0.ansybl",
+    "description": "A new major version: listed, not read (D9)",
+    "result": "notSupported",
+    "support": "none"
+  },
+  "web-page": {
+    "file": "web-page.txt",
+    "description": "An HTML page instead of a feed (F1)",
+    "result": "unreadable",
+    "unreadableKind": "webPage"
+  },
+  "wrong-key": {
+    "file": "wrong-key.ansybl",
+    "description": "Items signed with one key, in a feed that names another",
+    "result": "read",
+    "support": "full",
+    "notePaths": [],
+    "items": [
+      {
+        "id": "https://fixtures.example/p/3",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/2",
+        "status": "mismatch",
+        "keyFromItem": false
+      },
+      {
+        "id": "https://fixtures.example/p/1",
+        "status": "mismatch",
+        "keyFromItem": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": "https://ansybl.org/version/1.0",
+  "title": "FTL test feed",
+  "home_page_url": "https://fixtures.example/",
+  "feed_url": "https://fixtures.example/feed.ansybl",
+  "description": "A feed made by tool/make_fixtures.dart for tests",
+  "icon": "https://fixtures.example/icon.png",
+  "language": "en",
+  "author": {
+    "name": "Ada Test",
+    "public_key": "ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "url": "https://fixtures.example/ada",
+    "avatar": "https://fixtures.example/ada.png"
+  }
+}

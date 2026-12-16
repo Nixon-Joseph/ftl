@@ -1,0 +1,58 @@
+{
+  "version": "https://ansybl.org/version/1.0",
+  "title": "FTL test feed",
+  "home_page_url": "https://fixtures.example/",
+  "feed_url": "https://fixtures.example/feed.ansybl",
+  "description": "A feed made by tool/make_fixtures.dart for tests",
+  "icon": "https://fixtures.example/icon.png",
+  "language": "en",
+  "author": {
+    "name": "Ada Test",
+    "public_key": "ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "url": "https://fixtures.example/ada",
+    "avatar": "https://fixtures.example/ada.png"
+  },
+  "items": [
+    {
+      "id": "https://fixtures.example/p/4",
+      "url": "https://fixtures.example/p/4",
+      "date_published": "2026-12-14T09:00:00Z",
+      "content_text": "Item 4",
+      "author": {
+        "name": "Bob Test",
+        "public_key": "ed25519:JUO5L/EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0=",
+        "url": "https://bob.example/"
+      },
+      "signature": "ed25519:jWxllutdACARdNj2o6I93nTmYNypCCMwZa+Il4elslG2L8/QEizcNvprTegjr0Brfwm2NzjPKXHWVw/BqChPAQ=="
+    },
+    {
+      "id": "https://fixtures.example/p/3",
+      "url": "https://fixtures.example/p/3",
+      "date_published": "2026-12-13T09:00:00Z",
+      "content_text": "Item 3",
+      "author": {
+        "name": "Bob Test",
+        "public_key": "ed25519:JUO5L/EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0="
+      },
+      "signature": "ed25519:PqzOc+YNlnA7aK06yDQRZT2JrKtN3Djxlsi+SSs1xo6LRL8h6+ptFxRGHJcRV94OAt+1g59T/tFPX6G4LO5ECw=="
+    },
+    {
+      "id": "https://fixtures.example/p/2",
+      "url": "https://fixtures.example/p/2",
+      "date_published": "2026-12-12T09:00:00Z",
+      "content_text": "Item 2",
+      "author": {
+        "name": "Ada Test",
+        "public_key": "ed25519:A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+      },
+      "signature": "ed25519:xrjRU3V1da51JDSjqcOYrovkKcZQqqrtBMKpKI/KgYiYwzkXCSGPP9D1RpNi5/BPzCDPpojjKTSFfIEFMT0QCg=="
+    },
+    {
+      "id": "https://fixtures.example/p/1",
+      "url": "https://fixtures.example/p/1",
+      "date_published": "2026-12-11T09:00:00Z",
+      "content_text": "Item 1",
+      "signature": "ed25519:pc+xLzsLdH6q4Bsn5lGhPb1D95Lla5pvuQpyvRVAmW5yF2xkrMtdKao5Q3p9/8MjIWYdLqjYOfQhW40yn0ZqDw=="
+    }
+  ]
+}

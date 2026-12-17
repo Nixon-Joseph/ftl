@@ -1,10 +1,9 @@
-# Checks every change, and builds a debug APK (F12).
-# Also called by release.yml, so a release passes exactly the same checks.
+# Checks every pull request, and builds a debug APK (F12).
+# Pushes to main and release tags run it through release.yml, so every
+# release passes exactly the same checks (and main isn't checked twice).
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:

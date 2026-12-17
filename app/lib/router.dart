@@ -8,12 +8,14 @@ import 'features/feed/feed_screen.dart';
 import 'features/feeds/feeds_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/item/item_screen.dart';
+import 'features/settings/settings_screen.dart';
 
 /// Route paths, in one place.
 abstract final class Routes {
   static const feeds = '/';
   static const all = '/all';
   static const about = '/about';
+  static const settings = '/settings';
   static const add = '/add';
 
   /// Add feed with [address] filled in and previewed, as when shared (F1).
@@ -52,6 +54,11 @@ GoRouter createRouter() {
                     path: 'about',
                     parentNavigatorKey: root,
                     builder: (context, state) => const AboutScreen(),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => const SettingsScreen(),
                   ),
                   GoRoute(
                     path: 'add',

@@ -72,6 +72,11 @@ class _FeedsScreenState extends ConsumerState<FeedsScreen> {
             ],
           ),
           IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () => context.go(Routes.settings),
+          ),
+          IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'About',
             onPressed: () => context.go(Routes.about),

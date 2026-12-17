@@ -1,11 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../data/settings_store.dart';
+import '../../images/ftl_image.dart';
+import '../../providers.dart';
+import '../../render/sanitizer.dart' show safeWebUri;
 
 /// A feed's icon, or the first letter of its title when it has none or it
 /// fails to load (F2).
 ///
-/// Images load as with D19's default, **Always**; the setting itself comes
-/// with image loading in Phase 3.
-class FeedIcon extends StatelessWidget {
+/// The icon loads through FTL's image loader. With **Load images** set to
+/// *Only when tapped*, the letter stays unless the icon is already on the
+/// phone (D19).
+class FeedIcon extends ConsumerWidget {
   const FeedIcon({
     super.key,
     required this.title,
@@ -18,7 +25,7 @@ class FeedIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final letter = Container(
       width: size,
@@ -36,20 +43,34 @@ class FeedIcon extends StatelessWidget {
         ),
       ),
     );
-    final url = iconUrl;
+    final url = safeWebUri(iconUrl);
+    final mode = ref.watch(loadImagesProvider).value;
+    final cached = url == null
+        ? false
+        : ref.watch(imageCachedProvider(url)).value;
+    final load =
+        url != null &&
+        (mode == LoadImages.always ||
+            (mode == LoadImages.whenTapped && cached == true));
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.25),
-      child: url == null || !url.startsWith('https://')
+      child: !load
           ? letter
-          : Image.network(
-              url,
+          : Image(
+              image: ResizeImage(
+                FtlImage(url, ref.watch(imageStoreProvider)),
+                width: pixels,
+                height: pixels,
+                policy: ResizeImagePolicy.fit,
+              ),
               width: size,
               height: size,
               fit: BoxFit.cover,
               excludeFromSemantics: true,
               errorBuilder: (_, _, _) => letter,
-              loadingBuilder: (_, child, progress) =>
-                  progress == null ? child : letter,
+              frameBuilder: (_, child, frame, sync) =>
+                  sync || frame != null ? child : letter,
             ),
     );
   }

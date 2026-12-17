@@ -1,14 +1,19 @@
+import 'dart:io' show Directory;
+
 import 'package:ansybl/ansybl.dart' show FeedClient;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'data/database.dart';
 import 'data/feed_store.dart';
 import 'data/feed_writer.dart';
 import 'data/item_store.dart';
+import 'data/settings_store.dart';
+import 'images/image_store.dart';
 import 'router.dart';
 import 'share.dart';
 import 'sync/loader.dart';
@@ -47,12 +52,12 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
+/// How FTL names itself to servers, for feeds and images alike.
+const userAgent = 'FTL (+https://github.com/Nixon-Joseph/ftl)';
+
 final feedLoaderProvider = Provider<FeedLoader>(
   (ref) => FeedLoader(
-    FeedClient(
-      client: ref.watch(httpClientProvider),
-      userAgent: 'FTL (+https://github.com/Nixon-Joseph/ftl)',
-    ),
+    FeedClient(client: ref.watch(httpClientProvider), userAgent: userAgent),
   ),
 );
 
@@ -127,4 +132,29 @@ final itemProvider = StreamProvider.family<ItemEntry?, int>(
 final linkOpenerProvider = Provider<Future<bool> Function(Uri)>(
   (ref) =>
       (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
+
+final settingsStoreProvider = Provider<SettingsStore>(
+  (ref) => SettingsStore(ref.watch(databaseProvider)),
+);
+
+/// When remote images load (D19).
+final loadImagesProvider = StreamProvider<LoadImages>(
+  (ref) => ref.watch(settingsStoreProvider).watchLoadImages(),
+);
+
+/// The one image loader and its 200 MB cache (D19, F10, D39). Tests
+/// override it with one in a temporary folder.
+final imageStoreProvider = Provider<ImageStore>(
+  (ref) => ImageStore(
+    directory: () async =>
+        Directory('${(await getApplicationCacheDirectory()).path}/images'),
+    client: ref.watch(httpClientProvider),
+    userAgent: userAgent,
+  ),
+);
+
+/// Whether an image is already on the phone.
+final imageCachedProvider = FutureProvider.family<bool, Uri>(
+  (ref, url) => ref.watch(imageStoreProvider).isCached(url),
 );

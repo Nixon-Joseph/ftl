@@ -10,6 +10,8 @@ final class Attachment {
     required this.mimeType,
     this.title,
     this.sizeInBytes,
+    this.width,
+    this.height,
     this.altText,
   });
 
@@ -17,6 +19,10 @@ final class Attachment {
   final String mimeType;
   final String? title;
   final int? sizeInBytes;
+
+  /// Sizes on screen: not covered by the signature, used only for layout.
+  final int? width;
+  final int? height;
   final String? altText;
 
   bool get isImage => mimeType.startsWith('image/');
@@ -65,6 +71,8 @@ extension ItemDetails on Item {
             url: url,
             mimeType: type,
             title: a['title'] is String ? a['title'] as String : null,
+            width: a['width'] is int ? a['width'] as int : null,
+            height: a['height'] is int ? a['height'] as int : null,
             sizeInBytes: a['size_in_bytes'] is int
                 ? a['size_in_bytes'] as int
                 : null,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/item_store.dart';
 import '../../providers.dart';
+import '../../images/remote_image.dart';
 import '../../render/item_content.dart';
 import '../common/feed_icon.dart';
 import '../common/links.dart';
@@ -66,6 +67,14 @@ class _ItemBody extends ConsumerWidget {
     final author = (item.authorName ?? entry.feed.authorName)?.trim() ?? '';
     final replyTo = webUri(item.inReplyTo);
     final attachments = item.attachments;
+    final images = [
+      for (final a in attachments)
+        if (a.isImage) a,
+    ];
+    final files = [
+      for (final a in attachments)
+        if (!a.isImage) a,
+    ];
     final tags = item.tags;
     final counts = item.interactions;
     final edited =
@@ -120,22 +129,33 @@ class _ItemBody extends ConsumerWidget {
             ),
           const Divider(height: 32),
           ItemContent(item: item),
+          // Image attachments show inline, sized from width and height (F8).
+          for (final a in images) ...[
+            const SizedBox(height: 16),
+            Center(
+              child: RemoteImage(
+                url: a.url,
+                alt: a.altText ?? a.title,
+                width: a.width,
+                height: a.height,
+              ),
+            ),
+          ],
           if (replyTo != null) ...[
             const SizedBox(height: 24),
             _LinkTile(icon: Icons.reply, title: 'In reply to', uri: replyTo),
           ],
-          if (attachments.isNotEmpty) ...[
+          if (files.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text('Attachments', style: text.titleSmall),
-            for (final a in attachments)
+            for (final a in files)
               _LinkTile(
-                icon: a.isImage ? Icons.image_outlined : Icons.attach_file,
+                icon: Icons.attach_file,
                 title: a.displayName,
                 subtitle: [
                   a.mimeType,
                   if (a.sizeInBytes != null) formatBytes(a.sizeInBytes!),
                 ].join(' · '),
-                semanticsLabel: a.altText,
                 uri: a.url,
               ),
           ],
@@ -205,29 +225,24 @@ class _LinkTile extends ConsumerWidget {
     required this.title,
     required this.uri,
     this.subtitle,
-    this.semanticsLabel,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
-  final String? semanticsLabel;
   final Uri uri;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Semantics(
-    label: semanticsLabel,
-    child: ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon),
-      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        subtitle ?? '${uri.host}${uri.path}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: () => confirmAndOpen(context, ref, uri),
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(icon),
+    title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+    subtitle: Text(
+      subtitle ?? '${uri.host}${uri.path}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     ),
+    onTap: () => confirmAndOpen(context, ref, uri),
   );
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'data/database.dart';
 import 'data/feed_store.dart';
@@ -116,3 +117,14 @@ final allItemsProvider = StreamProvider<List<ItemEntry>>((ref) async* {
   final unreadOnly = await ref.watch(unreadOnlyProvider.future);
   yield* ref.watch(itemStoreProvider).watchItems(unreadOnly: unreadOnly);
 });
+
+/// One item with its feed, by the item's row id (F8).
+final itemProvider = StreamProvider.family<ItemEntry?, int>(
+  (ref, id) => ref.watch(itemStoreProvider).watchItem(id),
+);
+
+/// Opens a web address outside FTL. Tests override it.
+final linkOpenerProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);

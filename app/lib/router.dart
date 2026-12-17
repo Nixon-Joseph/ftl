@@ -7,6 +7,7 @@ import 'features/all/all_screen.dart';
 import 'features/feed/feed_screen.dart';
 import 'features/feeds/feeds_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/item/item_screen.dart';
 
 /// Route paths, in one place.
 abstract final class Routes {
@@ -21,6 +22,9 @@ abstract final class Routes {
 
   /// One feed's items (F8).
   static String feed(int feedId) => '/feed/$feedId';
+
+  /// One item, by its row id (F8).
+  static String item(int id) => '/item/$id';
 }
 
 GoRouter createRouter() {
@@ -30,6 +34,11 @@ GoRouter createRouter() {
     navigatorKey: root,
     initialLocation: Routes.feeds,
     routes: [
+      GoRoute(
+        path: '/item/:id',
+        builder: (context, state) =>
+            ItemScreen(id: int.parse(state.pathParameters['id']!)),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [

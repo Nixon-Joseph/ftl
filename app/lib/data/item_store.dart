@@ -55,6 +55,21 @@ final class ItemStore {
     );
   }
 
+  /// One item with its feed, kept up to date; null once it's gone.
+  Stream<ItemEntry?> watchItem(int id) {
+    final query = _db.select(_db.items).join([
+      innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
+    ])..where(_db.items.id.equals(id));
+    return query.watchSingleOrNull().map(
+      (row) => row == null
+          ? null
+          : ItemEntry(
+              item: row.readTable(_db.items),
+              feed: row.readTable(_db.feeds),
+            ),
+    );
+  }
+
   /// One feed, kept up to date; null once it's gone.
   Stream<Feed?> watchFeed(int feedId) => (_db.select(
     _db.feeds,

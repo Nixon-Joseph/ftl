@@ -21,8 +21,11 @@ flutter analyze                  # lints
 
 ## Rules
 - **Every Ansybl version FTL ever read stays readable.** Each version has test feeds (valid and deliberately broken) in `packages/ansybl/test/fixtures/`. A change that breaks an old feed's test is a bug. Never edit or delete an existing fixture to make a change pass: add new ones.
-- **No stored data is lost on update.** From 0.1.0 on, every database change ships a migration and a test upgrading from each released version.
+- **No stored data is lost on update.** Every database change ships a migration and a test upgrading from each released version.
 - **Android and iOS only.** Don't add desktop or web targets.
 - **No proprietary dependencies:** no Firebase, Google Play Services, or closed-source analytics or crash reporting.
 - **Feeds are `https://` only.**
 - A pull request must pass CI: formatting, analysis, and both test suites.
+
+## Releases
+Every merge into `main` is released automatically as a signed pre-release. The branch name sets the version: merging a `feat/…` branch raises the minor version (0.2.0 → 0.3.0); any other branch (`fix/…`, `ci/…`, Dependabot) raises the patch (0.3.0 → 0.3.1). To release a particular version, such as 1.0.0, set it in `app/pubspec.yaml`: the next merge is released as exactly that.

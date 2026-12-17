@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/item_store.dart';
 import '../../providers.dart';
+import '../../render/item_content.dart';
 import '../common/feed_icon.dart';
-import '../common/item_headline.dart';
 import '../common/links.dart';
 import '../common/time_ago.dart';
 import 'item_details.dart';
@@ -64,7 +64,6 @@ class _ItemBody extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
     final title = item.title?.trim() ?? '';
     final author = (item.authorName ?? entry.feed.authorName)?.trim() ?? '';
-    final body = itemBodyText(item);
     final replyTo = webUri(item.inReplyTo);
     final attachments = item.attachments;
     final tags = item.tags;
@@ -120,13 +119,7 @@ class _ItemBody extends ConsumerWidget {
               note: 'the edit date',
             ),
           const Divider(height: 32),
-          if (body.isNotEmpty)
-            Text(body, style: text.bodyLarge)
-          else
-            Text(
-              'This item has no text.',
-              style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
-            ),
+          ItemContent(item: item),
           if (replyTo != null) ...[
             const SizedBox(height: 24),
             _LinkTile(icon: Icons.reply, title: 'In reply to', uri: replyTo),

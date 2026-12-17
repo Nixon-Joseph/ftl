@@ -20,29 +20,7 @@ String itemHeadline(Item item, {int maxLength = 200}) {
   return '(No text)';
 }
 
-/// The item's body as plain text, paragraphs kept: from `content_markdown`
-/// if present, else `content_html`, else `content_text` (F8).
-///
-/// Until the Markdown and HTML renderer lands, the item screen shows this.
-String itemBodyText(Item item) {
-  final text = switch (item) {
-    Item(contentMarkdown: final md?) when md.trim().isNotEmpty =>
-      plainFromMarkdown(md, bullets: true),
-    Item(contentHtml: final html?) when html.trim().isNotEmpty => plainFromHtml(
-      html,
-    ),
-    Item(contentText: final text?) => text,
-    _ => '',
-  };
-  return text
-      .split('\n')
-      .map((line) => line.replaceAll(RegExp(r'[ \t\r\f]+'), ' ').trim())
-      .join('\n')
-      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-      .trim();
-}
-
-/// Plain text from HTML: block tags become line breaks, inline ones vanish,
+/// Plain text from HTML, for previews: block tags become line breaks, inline ones vanish,
 /// common entities decode. Never rendered as HTML, so nothing here runs.
 String plainFromHtml(String html) => html
     .replaceAll(
@@ -69,14 +47,13 @@ String plainFromHtml(String html) => html
     .replaceAll('&#39;', "'")
     .replaceAll('&amp;', '&');
 
-/// Plain text from Markdown: marks, images and link targets go; with
-/// [bullets], list items keep a bullet.
-String plainFromMarkdown(String markdown, {bool bullets = false}) => markdown
+/// Plain text from Markdown: marks, images and link targets go.
+String plainFromMarkdown(String markdown) => markdown
     // Images go entirely; links keep their text.
     .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), ' ')
     .replaceAllMapped(RegExp(r'\[([^\]]*)\]\([^)]*\)'), (m) => m[1]!)
     .replaceAllMapped(
       RegExp(r'^[ \t]{0,3}(#{1,6}|>|[-*+]|\d+[.)])[ \t]+', multiLine: true),
-      (m) => bullets && RegExp(r'^[-*+]$').hasMatch(m[1]!) ? '• ' : '',
+      (m) => '',
     )
     .replaceAll(RegExp(r'[*_`~]+'), '');

@@ -1,56 +1,94 @@
-# Pushing a tag vX.Y.Z publishes a signed APK and its SHA-256 on a GitHub
-# Release (D22). The tag must match the version in app/pubspec.yaml.
+# Publishes a signed APK and its SHA-256 on a GitHub Release.
+# - A pushed tag vX.Y.Z is a numbered release (D22, D30). The tag must match
+#   the version in app/pubspec.yaml.
+# - Every push to main is a dev build (D37): a pre-release named after the
+#   last numbered release, e.g. 0.0.1-dev.7 with tag dev-0.0.1.7, where 7 is
+#   the number of commits since that release. Only the last 10 are kept.
+# versionCode = (MAJOR * 10000 + MINOR * 100 + PATCH) * 1000 + dev number, so
+# each dev build installs over the release and builds before it, and the next
+# numbered release installs over all of them.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   version:
-    name: Tag matches app version
+    name: Work out the version
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       version: ${{ steps.check.outputs.version }}
       version-code: ${{ steps.check.outputs.version-code }}
       prerelease: ${{ steps.check.outputs.prerelease }}
+      tag: ${{ steps.check.outputs.tag }}
+      kind: ${{ steps.check.outputs.kind }}
     steps:
-      - name: Check out
+      - name: Check out (full history and tags, for the dev number)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Check the tag and work out the version code
+      - name: Work out the version and version code
         id: check
         env:
-          TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          tag_version="${TAG#v}"
-          app_version="$(yq '.version' app/pubspec.yaml)"
-          app_version="${app_version%%+*}"
-          if [ "$tag_version" != "$app_version" ]; then
-            echo "::error::Tag $TAG doesn't match app/pubspec.yaml version $app_version."
-            exit 1
+          if [ "$REF_TYPE" = tag ]; then
+            kind=release
+            base="${REF_NAME#v}"
+            app_version="$(yq '.version' app/pubspec.yaml)"
+            app_version="${app_version%%+*}"
+            if [ "$base" != "$app_version" ]; then
+              echo "::error::Tag $REF_NAME doesn't match app/pubspec.yaml version $app_version."
+              exit 1
+            fi
+            dev=0
+            version="$base"
+            tag="$REF_NAME"
+          else
+            kind=dev
+            if ! base_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0 HEAD)"; then
+              echo "::error::No numbered release (tag vX.Y.Z) to name the dev build after."
+              exit 1
+            fi
+            base="${base_tag#v}"
+            dev="$(git rev-list --count "$base_tag..HEAD")"
+            if [ "$dev" -lt 1 ] || [ "$dev" -gt 999 ]; then
+              echo "::error::$dev commits since $base_tag: a dev build needs 1 to 999."
+              exit 1
+            fi
+            version="$base-dev.$dev"
+            tag="dev-$base.$dev"
           fi
-          if ! [[ "$tag_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
-            echo "::error::Version $tag_version must be MAJOR.MINOR.PATCH, with MINOR and PATCH under 100."
+          if ! [[ "$base" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
+            echo "::error::Version $base must be MAJOR.MINOR.PATCH, with MINOR and PATCH under 100."
             exit 1
           fi
           major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
-          version_code=$(( major * 10000 + minor * 100 + patch ))
-          # 0.0.x releases only test the pipeline (D30).
+          version_code=$(( (major * 10000 + minor * 100 + patch) * 1000 + dev ))
+          # Dev builds and 0.0.x releases (pipeline tests, D30) are pre-releases.
           prerelease=false
-          if [ "$major" = 0 ] && [ "$minor" = 0 ]; then prerelease=true; fi
+          if [ "$kind" = dev ] || { [ "$major" = 0 ] && [ "$minor" = 0 ]; }; then prerelease=true; fi
           {
-            echo "version=$tag_version"
+            echo "version=$version"
             echo "version-code=$version_code"
             echo "prerelease=$prerelease"
+            echo "tag=$tag"
+            echo "kind=$kind"
           } >> "$GITHUB_OUTPUT"
-          echo "FTL $tag_version, versionCode $version_code, prerelease $prerelease"
+          echo "FTL $version ($kind), tag $tag, versionCode $version_code, prerelease $prerelease"
 
   ci:
     name: CI
@@ -69,6 +107,9 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       VERSION_CODE: ${{ needs.version.outputs.version-code }}
       PRERELEASE: ${{ needs.version.outputs.prerelease }}
+      TAG: ${{ needs.version.outputs.tag }}
+      KIND: ${{ needs.version.outputs.kind }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Check out (full history, for the release notes)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,18 +178,27 @@ jobs:
 
       - name: Write the release notes
         run: |
-          previous="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          if [ "$KIND" = dev ]; then
+            previous="$(git describe --tags --match 'dev-*' --abbrev=0 "$GITHUB_SHA^" 2>/dev/null \
+              || git describe --tags --match 'v[0-9]*' --abbrev=0 "$GITHUB_SHA" 2>/dev/null || true)"
+          else
+            previous="$(git describe --tags --match 'v[0-9]*' --abbrev=0 "$GITHUB_SHA^" 2>/dev/null || true)"
+          fi
           {
             echo "FTL $VERSION for Android."
             echo
+            if [ "$KIND" = dev ]; then
+              echo "A dev build of \`main\` at $GITHUB_SHA: not a numbered release, and not tested beyond CI. Until 0.1.0, a dev build may need FTL uninstalled and installed again (losing its feeds) if the database changed."
+              echo
+            fi
             echo "Install \`ftl-$VERSION.apk\`. To check the download: \`sha256sum -c ftl-$VERSION.apk.sha256\`."
             echo
             if [ -n "$previous" ]; then
               echo "## Changes since $previous"
-              git log --no-merges --pretty='- %s' "$previous..$GITHUB_REF_NAME"
+              git log --no-merges --pretty='- %s' "$previous..$GITHUB_SHA"
             else
               echo "## Changes"
-              git log --no-merges --pretty='- %s' "$GITHUB_REF_NAME"
+              git log --no-merges --pretty='- %s' "$GITHUB_SHA"
             fi
           } > dist/notes.md
           cat dist/notes.md
@@ -159,6 +209,24 @@ jobs:
         run: |
           flags=()
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" \
+          if [ "$KIND" = dev ]; then
+            # Makes the tag dev-X.Y.Z.N on this commit; never marked latest.
+            flags+=(--target "$GITHUB_SHA" --latest=false)
+          else
+            flags+=(--verify-tag)
+          fi
+          gh release create "$TAG" \
             "dist/ftl-$VERSION.apk" "dist/ftl-$VERSION.apk.sha256" \
-            --verify-tag --title "FTL $VERSION" --notes-file dist/notes.md "${flags[@]}"
+            --title "FTL $VERSION" --notes-file dist/notes.md "${flags[@]}"
+
+      - name: Keep only the last 10 dev builds
+        if: env.KIND == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("dev-"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+          while read -r old; do
+            echo "Deleting $old"
+            gh release delete "$old" --cleanup-tag --yes
+          done

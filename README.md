@@ -20,6 +20,9 @@ FTL isn't in any app store. Each release is published on [GitHub Releases](https
 
 Updates install over the previous version and keep your feeds and stars.
 
+### Dev builds
+Every change merged into `main` is also published as a signed **pre-release** named like `0.0.1-dev.15` (15 changes after 0.0.1). Dev builds install over each other and over the release before them, and the next numbered release installs over them. They're for trying changes early: they're only checked by CI, and until 0.1.0 a dev build may need FTL reinstalled, losing its feeds. Only the last 10 are kept. In Obtainium, turn on **Include prereleases** to follow them.
+
 ### Checking it's really FTL
 Every release is signed with the same key. An APK signed with any other key isn't from this project, and Android won't install it as an update over FTL.
 

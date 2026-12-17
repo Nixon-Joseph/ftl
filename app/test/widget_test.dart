@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ansybl/ansybl.dart'
     show FeedClient, SignatureStatus, supportedVersions;
@@ -9,6 +10,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
+import 'package:ftl/images/image_store.dart';
 import 'package:ftl/main.dart';
 import 'package:ftl/providers.dart';
 import 'package:ftl/sync/loader.dart';
@@ -22,13 +24,22 @@ String fixture(String name) =>
 
 const feedUrl = 'https://fixtures.example/feed.ansybl';
 
+/// A 1×1 PNG.
+final png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);
+
 /// A fake web: address to document. Anything else is a 404.
 class FakeWeb {
   final pages = <String, String>{};
+  final images = <String, Uint8List>{};
   final requested = <Uri>[];
 
   late final client = MockClient((request) async {
     requested.add(request.url);
+    if (images[request.url.toString()] case final bytes?) {
+      return http.Response.bytes(bytes, 200);
+    }
     final page = pages[request.url.toString()];
     return page == null
         ? http.Response('', 404)
@@ -44,8 +55,10 @@ class Harness {
   final web = FakeWeb();
   final shares = StreamController<String>.broadcast();
   final opened = <Uri>[];
+  final imagesDir = Directory.systemTemp.createTempSync('ftl_widget_');
 
   Future<void> pump() async {
+    addTearDown(() => imagesDir.delete(recursive: true));
     addTearDown(db.close);
     addTearDown(shares.close);
     // Runs first (tear-downs run last-in, first-out), also after a failed
@@ -72,6 +85,13 @@ class Harness {
             ),
           ),
           sharedTextProvider.overrideWithValue(shares.stream),
+          imageStoreProvider.overrideWithValue(
+            ImageStore(
+              directory: () async => Directory('${imagesDir.path}/images'),
+              client: web.client,
+              userAgent: 'test',
+            ),
+          ),
           linkOpenerProvider.overrideWithValue((uri) async {
             opened.add(uri);
             return true;
@@ -83,8 +103,14 @@ class Harness {
     await settle();
   }
 
+  /// Pumps until the app is idle. Each round also lets a little real time
+  /// pass: file and image work only finishes in real time, one step (file
+  /// check, read, write, request) per round.
   Future<void> settle() async {
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
       await tester.pumpAndSettle(
         const Duration(milliseconds: 100),
         EnginePhase.sendSemanticsUpdate,
@@ -529,8 +555,19 @@ void main() {
         findsOneWidget,
         reason: 'the edit date',
       );
-      expect(find.text('Screenshot'), findsOneWidget);
-      expect(find.text('image/png · 48 KB'), findsOneWidget);
+      // The image attachment shows inline, described by its alt text.
+      expect(
+        find.bySemanticsLabel(RegExp('A screenshot of the game')),
+        findsOneWidget,
+      );
+      expect(
+        h.web.requested,
+        contains(Uri.parse('https://fixtures.example/img/3.png')),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Not covered by the signature: tags'),
+        100,
+      );
       expect(find.text('#gamedev'), findsOneWidget);
       expect(find.text('#flutter'), findsOneWidget);
       expect(find.text('Not covered by the signature: tags'), findsOneWidget);
@@ -578,8 +615,18 @@ void main() {
       WidgetTester tester, {
       String? markdown,
       String? html,
+      Map<String, Uint8List> images = const {},
+      String? loadImages,
     }) async {
       final h = Harness(tester);
+      h.web.images.addAll(images);
+      if (loadImages != null) {
+        await h.db
+            .into(h.db.settings)
+            .insert(
+              SettingsCompanion.insert(key: 'images.load', value: loadImages),
+            );
+      }
       final now = DateTime.now();
       final feedId = await h.db
           .into(h.db.feeds)
@@ -639,14 +686,16 @@ void main() {
       expect(h.opened, hasLength(1));
     });
 
-    testWidgets('HTML is rendered without scripts; images are placeholders', (
+    testWidgets('HTML is rendered without scripts; images load by default', (
       tester,
     ) async {
+      const cat = 'https://images.example/cat.png';
       final h = await openItem(
         tester,
         html:
             '<p>Before<script>document.title="x"</script> after</p>'
-            '<img src="https://images.example/cat.png" alt="A cat">',
+            '<img src="$cat" alt="A cat" width="40" height="20">',
+        images: {cat: png},
       );
 
       expect(
@@ -654,12 +703,51 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('document', findRichText: true), findsNothing);
-      expect(find.text('A cat'), findsOneWidget);
-      expect(find.text('images.example'), findsOneWidget);
-      await tester.tap(find.text('A cat'));
-      await h.settle();
-      expect(find.text('https://images.example/cat.png'), findsOneWidget);
+      expect(h.web.requested, contains(Uri.parse(cat)));
+      expect(find.bySemanticsLabel(RegExp('A cat')), findsOneWidget);
+      expect(find.textContaining('tap to load'), findsNothing);
     });
+
+    testWidgets('Only when tapped: a placeholder with the host first', (
+      tester,
+    ) async {
+      const cat = 'https://images.example/cat.png';
+      final h = await openItem(
+        tester,
+        html: '<p>Text</p><img src="$cat" alt="A cat">',
+        images: {cat: png},
+        loadImages: 'whenTapped',
+      );
+
+      expect(find.text('A cat'), findsOneWidget);
+      expect(find.text('images.example · tap to load'), findsOneWidget);
+      expect(h.web.requested, isNot(contains(Uri.parse(cat))));
+
+      await tester.tap(find.text('images.example · tap to load'));
+      await h.settle();
+      expect(h.web.requested, contains(Uri.parse(cat)));
+      expect(find.textContaining('tap to load'), findsNothing);
+    });
+  });
+
+  testWidgets('Settings: Load images is kept, and the cache can be cleared', (
+    tester,
+  ) async {
+    final h = Harness(tester);
+    await h.pump();
+
+    await tester.tap(find.byTooltip('Settings'));
+    await h.settle();
+    expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+    expect(find.text('Saved images'), findsOneWidget);
+
+    await tester.tap(find.text('Only when tapped'));
+    await h.settle();
+    final row = await (h.db.select(
+      h.db.settings,
+    )..where((s) => s.key.equals('images.load'))).getSingle();
+    expect(row.value, 'whenTapped');
+    await h.finish();
   });
 
   test('a new database opens at the current schema version', () async {

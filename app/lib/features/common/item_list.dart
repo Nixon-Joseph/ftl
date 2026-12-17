@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/item_store.dart';
 import '../../providers.dart';
+import '../../router.dart';
 import 'feed_icon.dart';
 import 'item_headline.dart';
 import 'time_ago.dart';
@@ -142,9 +144,7 @@ class ItemTile extends ConsumerWidget {
               ),
           ],
         ),
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Opening items comes next')),
-        ),
+        onTap: () => context.push(Routes.item(item.id)),
       ),
     );
   }

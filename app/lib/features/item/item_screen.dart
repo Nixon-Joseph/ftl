@@ -1,0 +1,261 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/item_store.dart';
+import '../../providers.dart';
+import '../common/feed_icon.dart';
+import '../common/item_headline.dart';
+import '../common/links.dart';
+import '../common/time_ago.dart';
+import 'item_details.dart';
+
+/// One item: title, author, dates, body, attachments, tags, what it replies
+/// to and its counts (F8). Fields the signature doesn't cover say so (F7).
+class ItemScreen extends ConsumerWidget {
+  const ItemScreen({super.key, required this.id});
+
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entry = ref.watch(itemProvider(id));
+    final url = webUri(entry.value?.item.url);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          entry.value?.feedTitle ?? '',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          if (url != null)
+            IconButton(
+              icon: const Icon(Icons.open_in_browser),
+              tooltip: 'Open in browser',
+              onPressed: () => confirmAndOpen(context, ref, url),
+            ),
+        ],
+      ),
+      body: switch (entry) {
+        AsyncData(value: final e?) => _ItemBody(entry: e),
+        AsyncData() => const Center(child: Text('This item is gone')),
+        AsyncError(:final error) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text("Couldn't open the item: $error"),
+          ),
+        ),
+        _ => const SizedBox.shrink(),
+      },
+    );
+  }
+}
+
+class _ItemBody extends ConsumerWidget {
+  const _ItemBody({required this.entry});
+
+  final ItemEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final item = entry.item;
+    final now = ref.watch(clockProvider)();
+    final title = item.title?.trim() ?? '';
+    final author = (item.authorName ?? entry.feed.authorName)?.trim() ?? '';
+    final body = itemBodyText(item);
+    final replyTo = webUri(item.inReplyTo);
+    final attachments = item.attachments;
+    final tags = item.tags;
+    final counts = item.interactions;
+    final edited =
+        item.modified != null &&
+        (item.published == null ||
+            item.modified!.isAfter(
+              item.published!.add(const Duration(minutes: 1)),
+            ));
+
+    return SelectionArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Row(
+            children: [
+              FeedIcon(
+                title: entry.feedTitle,
+                iconUrl: entry.feed.iconUrl,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  entry.feedTitle,
+                  style: text.labelLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (title.isNotEmpty) ...[
+            Semantics(
+              header: true,
+              child: Text(title, style: text.headlineSmall),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (author.isNotEmpty) Text('by $author', style: text.titleSmall),
+          Text(
+            item.published == null
+                ? 'No publication date'
+                : '${_fullDate(context, item.published!)} · '
+                      '${timeAgo(context, item.published!, now, midSentence: true)}',
+            style: text.bodySmall,
+          ),
+          if (edited)
+            _Unsigned(
+              'Edited ${_fullDate(context, item.modified!)}',
+              note: 'the edit date',
+            ),
+          const Divider(height: 32),
+          if (body.isNotEmpty)
+            Text(body, style: text.bodyLarge)
+          else
+            Text(
+              'This item has no text.',
+              style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
+            ),
+          if (replyTo != null) ...[
+            const SizedBox(height: 24),
+            _LinkTile(icon: Icons.reply, title: 'In reply to', uri: replyTo),
+          ],
+          if (attachments.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text('Attachments', style: text.titleSmall),
+            for (final a in attachments)
+              _LinkTile(
+                icon: a.isImage ? Icons.image_outlined : Icons.attach_file,
+                title: a.displayName,
+                subtitle: [
+                  a.mimeType,
+                  if (a.sizeInBytes != null) formatBytes(a.sizeInBytes!),
+                ].join(' · '),
+                semanticsLabel: a.altText,
+                uri: a.url,
+              ),
+          ],
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [for (final t in tags) Chip(label: Text('#$t'))],
+            ),
+            const _Unsigned(null, note: 'tags'),
+          ],
+          if (counts != null) ...[
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 8,
+              children: [
+                _Count(counts.replies, 'reply', 'replies', counts.repliesUrl),
+                _Count(counts.likes, 'like', 'likes', counts.likesUrl),
+                _Count(counts.shares, 'share', 'shares', counts.sharesUrl),
+              ],
+            ),
+            const _Unsigned(null, note: 'counts'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _fullDate(BuildContext context, DateTime time) {
+  final local = time.toLocal();
+  final loc = MaterialLocalizations.of(context);
+  final clock = loc.formatTimeOfDay(
+    TimeOfDay.fromDateTime(local),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  return '${loc.formatMediumDate(local)}, $clock';
+}
+
+/// A field the signature doesn't cover, marked as such (F7): anyone could
+/// have changed it without the check noticing.
+class _Unsigned extends StatelessWidget {
+  const _Unsigned(this.text, {required this.note});
+
+  final String? text;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final remark = 'Not covered by the signature';
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        text == null ? '$remark: $note' : '$text · ${remark.toLowerCase()}',
+        style: style,
+      ),
+    );
+  }
+}
+
+class _LinkTile extends ConsumerWidget {
+  const _LinkTile({
+    required this.icon,
+    required this.title,
+    required this.uri,
+    this.subtitle,
+    this.semanticsLabel,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String? semanticsLabel;
+  final Uri uri;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Semantics(
+    label: semanticsLabel,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        subtitle ?? '${uri.host}${uri.path}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      onTap: () => confirmAndOpen(context, ref, uri),
+    ),
+  );
+}
+
+class _Count extends ConsumerWidget {
+  const _Count(this.count, this.one, this.many, this.uri);
+
+  final int count;
+  final String one;
+  final String many;
+  final Uri? uri;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = Text('$count ${count == 1 ? one : many}');
+    final link = uri;
+    return link == null
+        ? Chip(label: label)
+        : ActionChip(
+            label: label,
+            avatar: const Icon(Icons.open_in_new, size: 16),
+            onPressed: () => confirmAndOpen(context, ref, link),
+          );
+  }
+}

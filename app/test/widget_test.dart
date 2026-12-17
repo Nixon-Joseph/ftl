@@ -43,10 +43,14 @@ class Harness {
   final db = AppDatabase(NativeDatabase.memory());
   final web = FakeWeb();
   final shares = StreamController<String>.broadcast();
+  final opened = <Uri>[];
 
   Future<void> pump() async {
     addTearDown(db.close);
     addTearDown(shares.close);
+    // Runs first (tear-downs run last-in, first-out), also after a failed
+    // expectation: without it, Drift's live queries keep the test running.
+    addTearDown(finish);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -68,6 +72,10 @@ class Harness {
             ),
           ),
           sharedTextProvider.overrideWithValue(shares.stream),
+          linkOpenerProvider.overrideWithValue((uri) async {
+            opened.add(uri);
+            return true;
+          }),
         ],
         child: const FtlApp(),
       ),
@@ -481,6 +489,77 @@ void main() {
       await tester.tap(find.byTooltip('Show all items'));
       await h.settle();
       expect(titles(tester), ['A read', 'A unread']);
+      await h.finish();
+    });
+  });
+
+  group('the item screen (F8)', () {
+    Future<Harness> openThird(WidgetTester tester) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+      await h.addViaScreen(feedUrl);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.text('Third: Markdown with an image'));
+      await h.settle();
+      return h;
+    }
+
+    testWidgets('shows every field, marking the unsigned ones', (tester) async {
+      final h = await openThird(tester);
+
+      expect(find.text('Third: Markdown with an image'), findsOneWidget);
+      expect(find.text('by Ada Test'), findsOneWidget);
+      // Markdown wins over the summary; shown as text until the renderer.
+      expect(find.text('Hello world.\n\n• one\n• two'), findsOneWidget);
+      expect(
+        find.textContaining('· not covered by the signature'),
+        findsOneWidget,
+        reason: 'the edit date',
+      );
+      expect(find.text('Screenshot'), findsOneWidget);
+      expect(find.text('image/png · 48 KB'), findsOneWidget);
+      expect(find.text('#gamedev'), findsOneWidget);
+      expect(find.text('#flutter'), findsOneWidget);
+      expect(find.text('Not covered by the signature: tags'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Not covered by the signature: counts'),
+        100,
+      );
+      expect(find.text('7 likes'), findsOneWidget);
+      expect(find.text('2 replies'), findsOneWidget);
+      expect(find.text('1 share'), findsOneWidget);
+      expect(find.text('Not covered by the signature: counts'), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets('a link shows its address and opens only when confirmed', (
+      tester,
+    ) async {
+      final h = await openThird(tester);
+
+      await tester.tap(find.byTooltip('Open in browser'));
+      await h.settle();
+      expect(find.text('Open in your browser?'), findsOneWidget);
+      expect(find.text('https://fixtures.example/p/3'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await h.settle();
+      expect(h.opened, isEmpty);
+
+      await tester.scrollUntilVisible(find.text('2 replies'), 100);
+      await tester.tap(find.text('2 replies'));
+      await h.settle();
+      expect(find.text('https://fixtures.example/p/3/replies'), findsOneWidget);
+      await tester.tap(find.text('Open'));
+      await h.settle();
+      expect(h.opened, [Uri.parse('https://fixtures.example/p/3/replies')]);
+
+      await tester.pageBack();
+      await h.settle();
+      expect(find.widgetWithText(AppBar, 'FTL test feed'), findsOneWidget);
       await h.finish();
     });
   });

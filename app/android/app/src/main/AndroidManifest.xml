@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- FTL's only permission: fetching feeds and images. Flutter's template
+         grants it only in debug and profile builds, so release builds need
+         it here. release.yml checks the APK for it. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="FTL"
         android:name="${applicationName}"

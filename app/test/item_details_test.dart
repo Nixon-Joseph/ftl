@@ -1,23 +1,16 @@
 import 'package:ansybl/ansybl.dart' show SignatureStatus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
-import 'package:ftl/features/common/item_headline.dart';
 import 'package:ftl/features/item/item_details.dart';
 
 Item item({
   String tags = '[]',
   String attachments = '[]',
   String? interactions,
-  String? text,
-  String? markdown,
-  String? html,
 }) => Item(
   id: 1,
   feedId: 1,
   itemId: 'x',
-  contentText: text,
-  contentMarkdown: markdown,
-  contentHtml: html,
   tagsJson: tags,
   attachmentsJson: attachments,
   interactionsJson: interactions,
@@ -32,37 +25,6 @@ Item item({
 );
 
 void main() {
-  group('body text', () {
-    test('Markdown comes first, then HTML, then text', () {
-      expect(
-        itemBodyText(item(markdown: '*md*', html: '<p>h</p>', text: 't')),
-        'md',
-      );
-      expect(itemBodyText(item(html: '<p>h</p>', text: 't')), 'h');
-      expect(itemBodyText(item(markdown: '  ', text: 't')), 't');
-    });
-
-    test('HTML keeps paragraphs and line breaks, never runs anything', () {
-      expect(
-        itemBodyText(
-          item(
-            html:
-                '<h2>Title</h2><p>One <em>two</em><br>three</p>'
-                '<script>alert(1)</script><p onclick="x()">Four</p>',
-          ),
-        ),
-        'Title\n\nOne two\nthree\n\nFour',
-      );
-    });
-
-    test('Markdown lists keep a bullet', () {
-      expect(
-        itemBodyText(item(markdown: 'Hello **world**.\n\n- one\n- two\n')),
-        'Hello world.\n\n• one\n• two',
-      );
-    });
-  });
-
   group('unsigned details, read leniently', () {
     test('tags: strings only, trimmed', () {
       expect(item(tags: '["a", 3, " b ", ""]').tags, ['a', 'b']);

@@ -22,8 +22,10 @@ class HomeShell extends StatelessWidget {
             ),
           ),
           NavigationBar(
-            // Material 3's default of 80 is tall for two tabs.
-            height: 64,
+            // Compact: Material 3's default of 80 with every label shown
+            // made the few tabs look oversized on a phone.
+            height: 56,
+            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
             selectedIndex: shell.currentIndex,
             // Tapping the current tab again goes back to its first screen.
             onDestinationSelected: (i) =>

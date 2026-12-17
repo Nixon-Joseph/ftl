@@ -108,6 +108,11 @@ class Harness {
   }
 }
 
+/// A home tab; only the selected one shows its label.
+Finder tab(String label) => find.byWidgetPredicate(
+  (w) => w is NavigationDestination && w.label == label,
+);
+
 void main() {
   testWidgets('the app starts on an empty feed list that says how to add one', (
     tester,
@@ -441,7 +446,7 @@ void main() {
       ], followed: false);
       await h.pump();
 
-      await tester.tap(find.text('All'));
+      await tester.tap(tab('All'));
       await h.settle();
 
       expect(find.widgetWithText(AppBar, 'All'), findsOneWidget);
@@ -464,7 +469,7 @@ void main() {
       ]);
       await h.pump();
 
-      await tester.tap(find.text('All'));
+      await tester.tap(tab('All'));
       await h.settle();
       expect(titles(tester), ['A read', 'A unread']);
 
@@ -475,7 +480,7 @@ void main() {
         isA<Setting>().having((s) => s.value, 'value', 'true'),
       ]);
 
-      await tester.tap(find.text('Feeds'));
+      await tester.tap(tab('Feeds'));
       await h.settle();
       await tester.tap(find.text('Alpha'));
       await h.settle();
@@ -513,8 +518,12 @@ void main() {
 
       expect(find.text('Third: Markdown with an image'), findsOneWidget);
       expect(find.text('by Ada Test'), findsOneWidget);
-      // Markdown wins over the summary; shown as text until the renderer.
-      expect(find.text('Hello world.\n\n• one\n• two'), findsOneWidget);
+      // Markdown wins over the summary, rendered.
+      expect(
+        find.textContaining('Hello world.', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('two', findRichText: true), findsOneWidget);
       expect(
         find.textContaining('· not covered by the signature'),
         findsOneWidget,
@@ -561,6 +570,95 @@ void main() {
       await h.settle();
       expect(find.widgetWithText(AppBar, 'FTL test feed'), findsOneWidget);
       await h.finish();
+    });
+  });
+
+  group('item bodies (F8)', () {
+    Future<Harness> openItem(
+      WidgetTester tester, {
+      String? markdown,
+      String? html,
+    }) async {
+      final h = Harness(tester);
+      final now = DateTime.now();
+      final feedId = await h.db
+          .into(h.db.feeds)
+          .insert(
+            FeedsCompanion.insert(
+              url: feedUrl,
+              addedAt: now,
+              title: const Value('Bodies'),
+              lastFetchAt: Value(now),
+            ),
+          );
+      await h.db
+          .into(h.db.items)
+          .insert(
+            ItemsCompanion.insert(
+              feedId: feedId,
+              itemId: 'https://fixtures.example/p/9',
+              url: const Value('https://fixtures.example/p/9'),
+              title: const Value('Body test'),
+              contentMarkdown: Value(markdown),
+              contentHtml: Value(html),
+              published: Value(now),
+              raw: '{}',
+              signatureStatus: SignatureStatus.valid,
+              firstSeenAt: now,
+              updatedAt: now,
+            ),
+          );
+      await h.pump();
+      await tester.tap(find.text('Bodies'));
+      await h.settle();
+      await tester.tap(find.text('Body test'));
+      await h.settle();
+      return h;
+    }
+
+    testWidgets('a link in a post shows its address before opening', (
+      tester,
+    ) async {
+      final h = await openItem(
+        tester,
+        markdown: 'See [the post](/p/8) and [this](javascript:alert(1)).',
+      );
+
+      await tester.tapOnText(find.textRange.ofSubstring('the post'));
+      await h.settle();
+      expect(find.text('Open in your browser?'), findsOneWidget);
+      expect(find.text('https://fixtures.example/p/8'), findsOneWidget);
+      await tester.tap(find.text('Open'));
+      await h.settle();
+      expect(h.opened, [Uri.parse('https://fixtures.example/p/8')]);
+
+      // A javascript: link is plain text: nothing to tap.
+      await tester.tapOnText(find.textRange.ofSubstring('this'));
+      await h.settle();
+      expect(find.text('Open in your browser?'), findsNothing);
+      expect(h.opened, hasLength(1));
+    });
+
+    testWidgets('HTML is rendered without scripts; images are placeholders', (
+      tester,
+    ) async {
+      final h = await openItem(
+        tester,
+        html:
+            '<p>Before<script>document.title="x"</script> after</p>'
+            '<img src="https://images.example/cat.png" alt="A cat">',
+      );
+
+      expect(
+        find.textContaining('Before after', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('document', findRichText: true), findsNothing);
+      expect(find.text('A cat'), findsOneWidget);
+      expect(find.text('images.example'), findsOneWidget);
+      await tester.tap(find.text('A cat'));
+      await h.settle();
+      expect(find.text('https://images.example/cat.png'), findsOneWidget);
     });
   });
 

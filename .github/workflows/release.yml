@@ -162,7 +162,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
-      - name: Check the signature and name the files
+      - name: Check the signature and permissions, and name the files
         run: |
           apk=app/build/app/outputs/flutter-apk/app-release.apk
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
@@ -170,6 +170,15 @@ jobs:
           echo "$certs"
           if grep -q "CN=Android Debug" <<< "$certs"; then
             echo "::error::The release APK is signed with the debug key."
+            exit 1
+          fi
+          # Without INTERNET a release build can't fetch anything, while debug
+          # builds (CI, tests) still can: check the APK itself.
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2"
+          permissions="$("$aapt2" dump permissions "$apk")"
+          echo "$permissions"
+          if ! grep -q "android.permission.INTERNET" <<< "$permissions"; then
+            echo "::error::The release APK doesn't ask for the INTERNET permission."
             exit 1
           fi
           mkdir dist

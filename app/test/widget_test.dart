@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ansybl/ansybl.dart' show FeedClient, supportedVersions;
+import 'package:ansybl/ansybl.dart'
+    show FeedClient, SignatureStatus, supportedVersions;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -340,6 +341,146 @@ void main() {
       await h.settle();
       expect(order(), ['alpha', 'Beta', 'Gamma']);
       expect((await h.db.select(h.db.settings).getSingle()).value, 'title');
+      await h.finish();
+    });
+  });
+
+  group('reading (F8)', () {
+    /// The item lists' titles, top to bottom.
+    List<String> titles(WidgetTester tester) => [
+      for (final t in tester.widgetList<ListTile>(find.byType(ListTile)))
+        ((t.title! as Text).data!),
+    ];
+
+    Future<int> addFeed(
+      AppDatabase db,
+      String title,
+      List<(String, DateTime?, bool)> items, {
+      bool followed = true,
+    }) async {
+      final now = DateTime.now();
+      final feedId = await db
+          .into(db.feeds)
+          .insert(
+            FeedsCompanion.insert(
+              url: 'https://fixtures.example/$title',
+              addedAt: now,
+              title: Value(title),
+              followed: Value(followed),
+              lastFetchAt: Value(now),
+            ),
+          );
+      for (final (text, published, read) in items) {
+        await db
+            .into(db.items)
+            .insert(
+              ItemsCompanion.insert(
+                feedId: feedId,
+                itemId: 'https://fixtures.example/$title/$text',
+                title: Value(text),
+                published: Value(published),
+                raw: '{}',
+                signatureStatus: SignatureStatus.valid,
+                read: Value(read),
+                firstSeenAt: now.subtract(const Duration(days: 30)),
+                updatedAt: now,
+              ),
+            );
+      }
+      return feedId;
+    }
+
+    testWidgets("a feed's screen lists its items newest first", (tester) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+      await h.addViaScreen(feedUrl);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+
+      expect(find.widgetWithText(AppBar, 'FTL test feed'), findsOneWidget);
+      // A title, else the start of the HTML or the text, as plain text.
+      expect(titles(tester), [
+        'Third: Markdown with an image',
+        'Second, in HTML.',
+        'Item 1',
+      ]);
+      expect(find.bySemanticsLabel(RegExp(r'\bUnread\b')), findsNWidgets(3));
+
+      await tester.pageBack();
+      await h.settle();
+      expect(find.text('FTL test feed'), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets('All mixes every followed feed newest first', (tester) async {
+      final h = Harness(tester);
+      final now = DateTime.now();
+      DateTime ago(int hours) => now.subtract(Duration(hours: hours));
+      await addFeed(h.db, 'Alpha', [
+        ('A old', ago(50), false),
+        ('A new', ago(1), false),
+      ]);
+      await addFeed(h.db, 'Beta', [
+        ('B mid', ago(5), true),
+        ('B undated', null, false),
+      ]);
+      await addFeed(h.db, 'Gone', [
+        ('Starred leftover', ago(2), false),
+      ], followed: false);
+      await h.pump();
+
+      await tester.tap(find.text('All'));
+      await h.settle();
+
+      expect(find.widgetWithText(AppBar, 'All'), findsOneWidget);
+      // Undated items sort by when FTL first saw them (30 days ago here);
+      // unfollowed feeds' items aren't in All (D14).
+      expect(titles(tester), ['A new', 'B mid', 'A old', 'B undated']);
+      expect(find.text('Alpha · 1 h ago'), findsOneWidget);
+      expect(find.text('Beta · 5 h ago'), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets('Unread only applies to All and every feed, and is kept', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      final now = DateTime.now();
+      final alpha = await addFeed(h.db, 'Alpha', [
+        ('A read', now, true),
+        ('A unread', now.subtract(const Duration(hours: 1)), false),
+      ]);
+      await h.pump();
+
+      await tester.tap(find.text('All'));
+      await h.settle();
+      expect(titles(tester), ['A read', 'A unread']);
+
+      await tester.tap(find.byTooltip('Show unread only'));
+      await h.settle();
+      expect(titles(tester), ['A unread']);
+      expect(await h.db.select(h.db.settings).get(), [
+        isA<Setting>().having((s) => s.value, 'value', 'true'),
+      ]);
+
+      await tester.tap(find.text('Feeds'));
+      await h.settle();
+      await tester.tap(find.text('Alpha'));
+      await h.settle();
+      expect(titles(tester), ['A unread']);
+
+      await (h.db.update(h.db.items)..where((i) => i.feedId.equals(alpha)))
+          .write(const ItemsCompanion(read: Value(true)));
+      await h.settle();
+      expect(find.text('No unread items'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Show all items'));
+      await h.settle();
+      expect(titles(tester), ['A read', 'A unread']);
       await h.finish();
     });
   });

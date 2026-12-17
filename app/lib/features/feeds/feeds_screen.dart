@@ -155,11 +155,7 @@ class _FeedTile extends ConsumerWidget {
             ),
         ],
       ),
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Reading feeds comes in the next version'),
-        ),
-      ),
+      onTap: () => context.go(Routes.feed(feed.id)),
       onLongPress: () => _showActions(context, ref, entry),
     );
   }

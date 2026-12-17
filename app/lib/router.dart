@@ -1,41 +1,80 @@
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart' show ValueKey;
+import 'package:material_ui/material_ui.dart';
 
 import 'features/about/about_screen.dart';
 import 'features/add/add_feed_screen.dart';
+import 'features/all/all_screen.dart';
+import 'features/feed/feed_screen.dart';
 import 'features/feeds/feeds_screen.dart';
+import 'features/home/home_shell.dart';
 
 /// Route paths, in one place.
 abstract final class Routes {
   static const feeds = '/';
+  static const all = '/all';
   static const about = '/about';
   static const add = '/add';
 
   /// Add feed with [address] filled in and previewed, as when shared (F1).
   static String addWith(String address) =>
       Uri(path: add, queryParameters: {'url': address}).toString();
+
+  /// One feed's items (F8).
+  static String feed(int feedId) => '/feed/$feedId';
 }
 
-GoRouter createRouter() => GoRouter(
-  initialLocation: Routes.feeds,
-  routes: [
-    GoRoute(
-      path: Routes.feeds,
-      builder: (context, state) => const FeedsScreen(),
-      routes: [
-        GoRoute(
-          path: 'about',
-          builder: (context, state) => const AboutScreen(),
-        ),
-        GoRoute(
-          path: 'add',
-          builder: (context, state) => AddFeedScreen(
-            // A new key per address, so a second share starts afresh.
-            key: ValueKey(state.uri.queryParameters['url']),
-            initialAddress: state.uri.queryParameters['url'],
+GoRouter createRouter() {
+  // Screens other than the tabs cover the navigation bar.
+  final root = GlobalKey<NavigatorState>();
+  return GoRouter(
+    navigatorKey: root,
+    initialLocation: Routes.feeds,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => HomeShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.feeds,
+                builder: (context, state) => const FeedsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'about',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => const AboutScreen(),
+                  ),
+                  GoRoute(
+                    path: 'add',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => AddFeedScreen(
+                      // A new key per address, so a second share starts
+                      // afresh.
+                      key: ValueKey(state.uri.queryParameters['url']),
+                      initialAddress: state.uri.queryParameters['url'],
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'feed/:id',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => FeedScreen(
+                      feedId: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ),
-      ],
-    ),
-  ],
-);
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.all,
+                builder: (context, state) => const AllScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}

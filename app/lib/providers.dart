@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'data/database.dart';
 import 'data/feed_store.dart';
 import 'data/feed_writer.dart';
+import 'data/item_store.dart';
 import 'router.dart';
 import 'share.dart';
 import 'sync/loader.dart';
@@ -84,3 +85,34 @@ final feedListProvider = StreamProvider<List<FeedListEntry>>((ref) async* {
 
 /// Text shared to FTL from other apps (F1). Tests override it.
 final sharedTextProvider = Provider<Stream<String>>((ref) => sharedTexts());
+
+final itemStoreProvider = Provider<ItemStore>(
+  (ref) => ItemStore(ref.watch(databaseProvider)),
+);
+
+/// Whether item lists show unread items only (F8).
+final unreadOnlyProvider = StreamProvider<bool>(
+  (ref) => ref.watch(itemStoreProvider).watchUnreadOnly(),
+);
+
+/// One feed, by id.
+final feedProvider = StreamProvider.family<Feed?, int>(
+  (ref, feedId) => ref.watch(itemStoreProvider).watchFeed(feedId),
+);
+
+/// One feed's items, newest first, with the unread filter applied (F8).
+final feedItemsProvider = StreamProvider.family<List<ItemEntry>, int>((
+  ref,
+  feedId,
+) async* {
+  final unreadOnly = await ref.watch(unreadOnlyProvider.future);
+  yield* ref
+      .watch(itemStoreProvider)
+      .watchItems(feedId: feedId, unreadOnly: unreadOnly);
+});
+
+/// Every followed feed's items, newest first: the **All** timeline (D13).
+final allItemsProvider = StreamProvider<List<ItemEntry>>((ref) async* {
+  final unreadOnly = await ref.watch(unreadOnlyProvider.future);
+  yield* ref.watch(itemStoreProvider).watchItems(unreadOnly: unreadOnly);
+});

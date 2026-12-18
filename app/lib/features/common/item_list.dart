@@ -27,6 +27,41 @@ class UnreadOnlyButton extends ConsumerWidget {
   }
 }
 
+/// **Mark all as read**, for one feed ([feedId]) or All (F9), with Undo.
+class MarkAllReadButton extends ConsumerWidget {
+  const MarkAllReadButton({super.key, this.feedId});
+
+  final int? feedId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    icon: const Icon(Icons.done_all),
+    tooltip: 'Mark all as read',
+    onPressed: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      final store = ref.read(itemStoreProvider);
+      final ids = await store.markAllRead(feedId: feedId);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(switch (ids.length) {
+              0 => 'Nothing unread',
+              1 => '1 item marked as read',
+              final n => '$n items marked as read',
+            }),
+            action: ids.isEmpty
+                ? null
+                : SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () => store.markUnread(ids),
+                  ),
+          ),
+        );
+    },
+  );
+}
+
 /// A list of items, newest first, with pull to refresh (F8). With
 /// [showFeed], each item shows its feed's icon and title (the **All**
 /// timeline).
@@ -34,13 +69,15 @@ class ItemList extends ConsumerWidget {
   const ItemList({
     super.key,
     required this.items,
-    required this.onRefresh,
+    this.onRefresh,
     required this.empty,
     this.showFeed = false,
   });
 
   final AsyncValue<List<ItemEntry>> items;
-  final Future<void> Function() onRefresh;
+
+  /// Pull to refresh; none for lists that don't fetch (Starred).
+  final Future<void> Function()? onRefresh;
 
   /// Shown when there are no items, or no unread ones with the filter on.
   final String empty;
@@ -77,7 +114,10 @@ class ItemList extends ConsumerWidget {
       ),
       _ => const SizedBox.shrink(),
     };
-    return RefreshIndicator(onRefresh: onRefresh, child: list);
+    final refresh = onRefresh;
+    return refresh == null
+        ? list
+        : RefreshIndicator(onRefresh: refresh, child: list);
   }
 }
 

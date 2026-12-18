@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'data/database.dart';
@@ -158,3 +159,18 @@ final imageStoreProvider = Provider<ImageStore>(
 final imageCachedProvider = FutureProvider.family<bool, Uri>(
   (ref, url) => ref.watch(imageStoreProvider).isCached(url),
 );
+
+/// Every starred item, newest first, of followed feeds or not (F9, D14).
+final starredItemsProvider = StreamProvider<List<ItemEntry>>(
+  (ref) => ref.watch(itemStoreProvider).watchItems(starredOnly: true),
+);
+
+/// Sends text through Android's share sheet. Tests override it.
+final sharerProvider =
+    Provider<Future<void> Function(String text, String? subject)>(
+      (ref) => (text, subject) async {
+        await SharePlus.instance.share(
+          ShareParams(text: text, subject: subject),
+        );
+      },
+    );

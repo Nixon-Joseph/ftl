@@ -1,0 +1,9 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "key_bundle",
+  "identity": "ed25519:OV7KgfGDlzxeRLKLBZf62lwNQ54JZ+kKLbImbJfMGbk=",
+  "fingerprint": "b3:b4a910296dc5f1fc7ff39ea8ac185c56ac416cbfa49fe606eb3344da8db96830",
+  "issued_at": "2026-12-18T12:00:00Z",
+  "superseded_by": "b3:51d28af31d2d52dcd1604ff598b1a1e5fa7e3957707dd270ce19a3ca215c9b88",
+  "signature": "ed25519:7yOvolecaFyp1+AiaPRIYeXfSd4W3+pQO6em8ylpHgZRSI2osqeJdp2yIPU/vDnm6NqLwnJlWUH0rYLVGd11Dg=="
+}

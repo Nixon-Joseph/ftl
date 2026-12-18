@@ -1,6 +1,7 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:ansybl/ansybl.dart' show SignatureStatus;
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:ftl/data/database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,9 @@ import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  // The newest schema: every data test upgrades to it, so each released
+  // schema stays tested as the schema grows (F10).
+  final latest = GeneratedHelper.versions.last;
   late SchemaVerifier verifier;
 
   setUpAll(() {
@@ -59,6 +63,54 @@ void main() {
     },
   );
 
+  test('from 0.0.1 (schema 1) to the newest: every table works', () async {
+    final schema = await verifier.schemaAt(1);
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, latest);
+    final now = DateTime.utc(2026, 12, 18);
+    final listId = await db
+        .into(db.feedLists)
+        .insert(
+          FeedListsCompanion.insert(
+            url: 'https://example.com/l.ansybl',
+            addedAt: now,
+          ),
+        );
+    final feedId = await db
+        .into(db.feeds)
+        .insert(
+          FeedsCompanion.insert(
+            url: 'https://example.com/feed.ansybl',
+            addedAt: now,
+            listId: Value(listId),
+          ),
+        );
+    await db
+        .into(db.syncStates)
+        .insert(
+          SyncStatesCompanion.insert(
+            feedId: Value(feedId),
+            stateJson: '{}',
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.items)
+        .insert(
+          ItemsCompanion.insert(
+            feedId: feedId,
+            itemId: 'https://example.com/p/1',
+            raw: '{}',
+            signatureStatus: SignatureStatus.valid,
+            firstSeenAt: now,
+            updatedAt: now,
+            guid: const Value('01KZ0V75M0XA7HCFDKGT194QJ4'),
+          ),
+        );
+    expect((await db.select(db.items).getSingle()).guid, isNotNull);
+    await db.close();
+  });
+
   test(
     'from schema 2 (before Ansybl 1.1): every feed, item and star is kept',
     () async {
@@ -81,7 +133,7 @@ void main() {
       await old.close();
 
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 3);
+      await verifier.migrateAndValidate(db, latest);
       final feeds = await db.select(db.feeds).get();
       expect(feeds.map((f) => (f.title, f.followed)), [
         ('Kept', true),

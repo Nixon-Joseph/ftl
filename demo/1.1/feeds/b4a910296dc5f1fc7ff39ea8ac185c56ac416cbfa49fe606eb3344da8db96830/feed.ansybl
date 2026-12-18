@@ -1,0 +1,20 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_manifest",
+  "fingerprint": "b3:b4a910296dc5f1fc7ff39ea8ac185c56ac416cbfa49fe606eb3344da8db96830",
+  "feed_root": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/b4a910296dc5f1fc7ff39ea8ac185c56ac416cbfa49fe606eb3344da8db96830",
+  "feeds": [
+    "posts"
+  ],
+  "title": "FTL demo: rotated",
+  "description": "An Ansybl 1.1 demo feed whose identity key is rotated. FTL follows and tells you.",
+  "home_page_url": "https://github.com/Nixon-Joseph/ftl",
+  "language": "en",
+  "author": {
+    "name": "FTL demo",
+    "url": "https://github.com/Nixon-Joseph/ftl"
+  },
+  "moved_to": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/51d28af31d2d52dcd1604ff598b1a1e5fa7e3957707dd270ce19a3ca215c9b88/feed.ansybl",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "signature": "ed25519:vCgW6847fuLQ3GmhWRIDkA5f+9ql2RDOqgCMxHnEU0U3UmPqry59bc7kD8uElFJDEvVLI+PpTLfZ/SaULPmuCQ=="
+}

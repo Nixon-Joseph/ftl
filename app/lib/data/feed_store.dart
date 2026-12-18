@@ -159,6 +159,21 @@ final class FeedStore {
     return rows.where((f) => f.followed).firstOrNull ?? rows.firstOrNull;
   }
 
+  /// The known 1.1 feed of the identity with fingerprint [fingerprint]
+  /// (`b3:<hex>`), wherever it's served: a feed root's last segment is its
+  /// fingerprint (CORE §5.1), so the same feed at another address is
+  /// recognised (F1).
+  Future<Feed?> findByFingerprint(String fingerprint) async {
+    final hex = fingerprint.startsWith('b3:')
+        ? fingerprint.substring(3)
+        : fingerprint;
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(hex)) return null;
+    final rows = await (_db.select(
+      _db.feeds,
+    )..where((f) => f.url.like('%/$hex/feed.ansybl'))).get();
+    return rows.where((f) => f.followed).firstOrNull ?? rows.firstOrNull;
+  }
+
   /// Every trusted key of every followed feed, for labelling items (D12).
   Future<Set<String>> trustedKeysOfFollowedFeeds() async {
     final query =

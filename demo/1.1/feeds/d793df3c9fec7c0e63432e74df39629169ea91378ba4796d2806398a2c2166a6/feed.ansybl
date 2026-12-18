@@ -1,0 +1,20 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_manifest",
+  "fingerprint": "b3:d793df3c9fec7c0e63432e74df39629169ea91378ba4796d2806398a2c2166a6",
+  "feed_root": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/d793df3c9fec7c0e63432e74df39629169ea91378ba4796d2806398a2c2166a6",
+  "feeds": [
+    "posts"
+  ],
+  "title": "FTL demo: says it moved",
+  "description": "An Ansybl 1.1 demo feed that says it moved to someone else's feed. FTL won't follow.",
+  "home_page_url": "https://github.com/Nixon-Joseph/ftl",
+  "language": "en",
+  "author": {
+    "name": "FTL demo",
+    "url": "https://github.com/Nixon-Joseph/ftl"
+  },
+  "moved_to": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/d471b92c3aca7944af7b7c360f24f788d5562613f7d6eb86021718047b10a264/feed.ansybl",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "signature": "ed25519:f4skz69EbQ3DiblzJGcXqaP5iirKw39Wh5WCCWxd/AZTsfJtbadKU7h0MArsGevP3LjPd9XTYvrc5baJvfH8Cw=="
+}

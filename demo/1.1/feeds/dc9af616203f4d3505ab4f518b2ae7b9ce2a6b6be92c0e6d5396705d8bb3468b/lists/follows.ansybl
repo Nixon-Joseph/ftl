@@ -1,0 +1,22 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_list",
+  "fingerprint": "b3:dc9af616203f4d3505ab4f518b2ae7b9ce2a6b6be92c0e6d5396705d8bb3468b",
+  "publisher": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/dc9af616203f4d3505ab4f518b2ae7b9ce2a6b6be92c0e6d5396705d8bb3468b",
+  "title": "Who the demo follows",
+  "description": "The other FTL demo feeds.",
+  "sources": [
+    {
+      "fingerprint": "b3:d5a6ea240dbe60e678ee0925edc537ee17f0b7b3ae0deef02048ef26b3d5ee79",
+      "feed_root": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/d5a6ea240dbe60e678ee0925edc537ee17f0b7b3ae0deef02048ef26b3d5ee79",
+      "title": "FTL demo: moved"
+    },
+    {
+      "fingerprint": "b3:51d28af31d2d52dcd1604ff598b1a1e5fa7e3957707dd270ce19a3ca215c9b88",
+      "feed_root": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/51d28af31d2d52dcd1604ff598b1a1e5fa7e3957707dd270ce19a3ca215c9b88",
+      "title": "FTL demo: rotated"
+    }
+  ],
+  "updated_at": "2026-12-18T12:00:00Z",
+  "signature": "ed25519:LbR5Vld5o6yyo+SMKH93J5X62wLvBOHzu0pviyW83YCqkMFNxWh91mBOCCxc0U3pg3LS31ThaHnqtcUNbgjQDg=="
+}

@@ -1,0 +1,22 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_manifest",
+  "fingerprint": "b3:dc9af616203f4d3505ab4f518b2ae7b9ce2a6b6be92c0e6d5396705d8bb3468b",
+  "feed_root": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/dc9af616203f4d3505ab4f518b2ae7b9ce2a6b6be92c0e6d5396705d8bb3468b",
+  "feeds": [
+    "posts"
+  ],
+  "lists": [
+    "follows"
+  ],
+  "title": "FTL demo: many posts",
+  "description": "An Ansybl 1.1 demo feed with 1,200 posts in several chunks: scroll to the end and use Load older.",
+  "home_page_url": "https://github.com/Nixon-Joseph/ftl",
+  "language": "en",
+  "author": {
+    "name": "FTL demo",
+    "url": "https://github.com/Nixon-Joseph/ftl"
+  },
+  "updated_at": "2026-12-18T12:00:00Z",
+  "signature": "ed25519:I1o3XyhhStmutIMNwg3lYonxvlk4sEUNrMkOHmfwnebHJeJpnbZyTj94CFUp81o7Y2nVzYdpTtTJIRuX9qyoCA=="
+}

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
+import 'package:ftl/features/common/item_list.dart';
 import 'package:ftl/features/common/refresh_message.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -582,6 +584,53 @@ void main() {
       );
       await h.finish();
     });
+  });
+
+  testWidgets('a feed of 500 items is followed and listed lazily (F7)', (
+    tester,
+  ) async {
+    final h = Harness(tester);
+    h.web.pages[feedUrl] = jsonEncode({
+      'version': 'https://ansybl.org/version/1.0',
+      'title': 'Five hundred',
+      // Unsigned items: this is about listing, not checking.
+      'author': {
+        'name': 'Perf',
+        'public_key': 'ed25519:${base64.encode(List.filled(32, 1))}',
+      },
+      'items': [
+        for (var i = 0; i < 500; i++)
+          {
+            'id': 'https://fixtures.example/p/$i',
+            'title': 'Item $i',
+            'content_text': 'Body $i',
+            'date_published': DateTime.utc(
+              2026,
+              1,
+              1,
+            ).add(Duration(hours: i)).toIso8601String(),
+          },
+      ],
+    });
+    await h.pump();
+    await h.addViaScreen(feedUrl);
+    await tester.tap(find.text('Follow'));
+    await h.settle();
+    expect(await h.db.select(h.db.items).get(), hasLength(500));
+
+    await tester.tap(find.text('Five hundred'));
+    await h.settle();
+    // Only what's on screen is built.
+    expect(find.byType(ItemTile).evaluate().length, lessThan(30));
+    await tester.scrollUntilVisible(
+      find.text('Item 0'),
+      2000,
+      maxScrolls: 100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Item 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await h.finish();
   });
 
   group('the item screen (F8)', () {

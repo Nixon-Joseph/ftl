@@ -753,7 +753,9 @@ void main() {
       tester,
     ) async {
       // Tall enough for both feeds' items in All, without scrolling.
-      tester.view.physicalSize = const Size(800, 2400);
+      tester.view
+        ..physicalSize = const Size(800, 2400)
+        ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final h = Harness(tester);
       h.web.pages[personal] = dev('personal');
@@ -803,6 +805,96 @@ void main() {
       await h.settle();
       expect(find.text('by DevelGame'), findsOneWidget);
       expect(find.text('Verified'), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets('a changed feed key needs Trust the new key (D16)', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+      await follow(h, feedUrl);
+
+      // The same address now serves a feed signed with another key.
+      h.web.pages[feedUrl] = dev('project');
+      await tester.fling(
+        find.text('FTL test feed'),
+        const Offset(0, 400),
+        1000,
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+        await h.settle();
+      }
+      expect(find.byTooltip('Warnings'), findsOneWidget);
+
+      await tester.tap(find.text('DevelGame'));
+      await h.settle();
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            "Welcome everyone!.*Signed by a key FTL doesn't recognise",
+            dotAll: true,
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Welcome everyone!'));
+      await h.settle();
+      expect(find.textContaining("this feed's new key"), findsOneWidget);
+      await tester.pageBack();
+      await h.settle();
+      await tester.pageBack();
+      await h.settle();
+
+      await tester.tap(find.byTooltip('Warnings'));
+      await h.settle();
+      expect(
+        find.textContaining("This feed's key has changed"),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Trust the new key'));
+      await h.settle();
+      expect(find.text('Trust the new key for DevelGame?'), findsOneWidget);
+      expect(find.textContaining('ed25519:A6EHv/POEL4d'), findsOneWidget);
+      expect(find.textContaining('ed25519:QpsuWQq3Ww'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Trust the new key'));
+      await h.settle();
+
+      expect(find.byTooltip('Warnings'), findsNothing);
+      await tester.tap(find.text('DevelGame'));
+      await h.settle();
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Welcome everyone!.*Verified', dotAll: true),
+        ),
+        findsOneWidget,
+      );
+      await h.finish();
+    });
+
+    testWidgets("a data_uri is never shown; only the signed url loads", (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('data-uri.ansybl');
+      h.web.images['https://fixtures.example/img/2.png'] = png;
+      await h.pump();
+      await follow(h, feedUrl);
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.byType(ListTile).first);
+      await h.settle();
+
+      expect(
+        h.web.requested.map((u) => u.toString()),
+        contains('https://fixtures.example/img/2.png'),
+      );
+      expect(h.web.requested.where((u) => u.scheme == 'data'), isEmpty);
+      for (final image in tester.widgetList<Image>(find.byType(Image))) {
+        expect(image.image, isNot(isA<MemoryImage>()));
+      }
       await h.finish();
     });
 

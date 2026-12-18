@@ -164,6 +164,11 @@ void main() {
       expect(kept.title, 'FTL test feed');
       expect((await db.select(db.items).get()).single.id, starred.id);
       expect(await store.watchFeedList(FeedSort.newest).first, isEmpty);
+      expect(
+        (await db.select(db.feedKeys).get()).single.status,
+        KeyStatus.trusted,
+        reason: 'the starred item stays verified (D12)',
+      );
 
       final found = await store.findByUrl([url]);
       expect(found?.id, id);
@@ -175,6 +180,50 @@ void main() {
       expect(again.read, isTrue, reason: 'its read state is kept too');
       expect((await db.select(db.feeds).get()).single.followed, isTrue);
     });
+
+    test(
+      'Trust the new key: the newest pending key becomes trusted (D16)',
+      () async {
+        final id = await follow();
+        final now = DateTime.utc(2026, 12, 18);
+        Future<void> pending(String key, DateTime seen) => db
+            .into(db.feedKeys)
+            .insert(
+              FeedKeysCompanion.insert(
+                feedId: id,
+                key: key,
+                status: KeyStatus.pending,
+                firstSeenAt: seen,
+                lastSeenAt: seen,
+              ),
+            );
+        await pending('ed25519:older', now);
+        await pending('ed25519:newer', now.add(const Duration(hours: 1)));
+        final before = await store.keysOf(id);
+        expect(before.pending, 'ed25519:newer');
+        expect(before.trusted, startsWith('ed25519:A6EH'));
+        expect(
+          (await store.watchFeedList(FeedSort.newest).first).single.warnings(
+            DateTime.now(),
+          ),
+          contains(FeedWarning.keyChanged),
+        );
+
+        await store.trustNewKey(id);
+        final keys = {
+          for (final k in await db.select(db.feedKeys).get()) k.key: k.status,
+        };
+        expect(keys['ed25519:newer'], KeyStatus.trusted);
+        expect(keys['ed25519:older'], KeyStatus.retired);
+        expect(keys[before.trusted], KeyStatus.retired);
+        expect(
+          (await store.watchFeedList(FeedSort.newest).first).single.warnings(
+            DateTime.now(),
+          ),
+          isEmpty,
+        );
+      },
+    );
 
     test('trusted keys of followed feeds', () async {
       await follow();

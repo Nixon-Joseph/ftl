@@ -10,6 +10,7 @@ import '../common/refresh_message.dart';
 import '../add/messages.dart';
 import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
+import '../common/trust_key.dart';
 
 /// The list of followed feeds, and the home screen (F2).
 class FeedsScreen extends ConsumerStatefulWidget {
@@ -144,7 +145,7 @@ class _FeedTile extends ConsumerWidget {
             IconButton(
               icon: Icon(Icons.warning_amber, color: theme.colorScheme.error),
               tooltip: 'Warnings',
-              onPressed: () => _showWarnings(context, entry, warnings),
+              onPressed: () => _showWarnings(context, ref, entry, warnings),
             ),
           if (entry.unread > 0)
             Badge(
@@ -217,12 +218,13 @@ Future<bool> _confirmUnfollow(BuildContext context, String title) async =>
 
 Future<void> _showWarnings(
   BuildContext context,
+  WidgetRef ref,
   FeedListEntry entry,
   List<FeedWarning> warnings,
 ) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
-  builder: (_) => SafeArea(
+  builder: (sheet) => SafeArea(
     child: ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -232,7 +234,7 @@ Future<void> _showWarnings(
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        for (final w in warnings)
+        for (final w in warnings) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.warning_amber),
@@ -252,6 +254,23 @@ Future<void> _showWarnings(
                     '${entry.feed.lastErrorMessage ?? storedErrorSummary(entry.feed.lastError!)}',
             }),
           ),
+          if (w == FeedWarning.keyChanged)
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                onPressed: () async {
+                  Navigator.of(sheet).pop();
+                  await confirmTrustNewKey(
+                    context,
+                    ref,
+                    feedId: entry.feed.id,
+                    feedTitle: entry.displayTitle,
+                  );
+                },
+                child: const Text('Trust the new key'),
+              ),
+            ),
+        ],
         Text(
           'Feed details, with every check and what to do, come in a later '
           'version.',

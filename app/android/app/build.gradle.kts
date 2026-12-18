@@ -46,6 +46,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appName"] = "FTL"
     }
 
     signingConfigs {
@@ -61,6 +62,12 @@ android {
     }
 
     buildTypes {
+        // Debug builds install next to the release app, so side-loading one
+        // never replaces (or wipes) the copy from GitHub Releases.
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appName"] = "FTL debug"
+        }
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }

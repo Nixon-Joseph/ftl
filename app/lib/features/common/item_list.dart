@@ -6,6 +6,7 @@ import '../../data/item_store.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import 'feed_icon.dart';
+import 'label_views.dart';
 import 'item_headline.dart';
 import 'time_ago.dart';
 
@@ -136,6 +137,7 @@ class ItemTile extends ConsumerWidget {
     final item = entry.item;
     final unread = !item.read;
     final when = timeAgo(context, entry.date, now);
+    final label = labelOf(ref, item);
 
     return MergeSemantics(
       child: ListTile(
@@ -152,10 +154,17 @@ class ItemTile extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
           style: unread ? const TextStyle(fontWeight: FontWeight.w600) : null,
         ),
-        subtitle: Text(
-          showFeed ? '${entry.feedTitle} · $when' : when,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Row(
+          children: [
+            if (label != null) ...[LabelMark(label), const SizedBox(width: 4)],
+            Flexible(
+              child: Text(
+                showFeed ? '${entry.feedTitle} · $when' : when,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

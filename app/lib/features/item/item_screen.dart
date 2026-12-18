@@ -9,6 +9,8 @@ import '../common/feed_icon.dart';
 import '../common/links.dart';
 import '../common/time_ago.dart';
 import 'item_details.dart';
+import '../../trust/labels.dart';
+import '../common/label_views.dart';
 
 /// One item: title, author, dates, body, attachments, tags, what it replies
 /// to and its counts (F8). Fields the signature doesn't cover say so (F7).
@@ -144,6 +146,7 @@ class _ItemBody extends ConsumerWidget {
     final title = item.title?.trim() ?? '';
     final author = (item.authorName ?? entry.feed.authorName)?.trim() ?? '';
     final replyTo = webUri(item.inReplyTo);
+    final label = labelOf(ref, item);
     final attachments = item.attachments;
     final images = [
       for (final a in attachments)
@@ -192,7 +195,14 @@ class _ItemBody extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
           ],
-          if (author.isNotEmpty) Text('by $author', style: text.titleSmall),
+          if (author.isNotEmpty)
+            Text(
+              // A name next to a key FTL doesn't know is only a claim (D12).
+              label == ItemLabel.unknownKey
+                  ? 'by $author (unconfirmed)'
+                  : 'by $author',
+              style: text.titleSmall,
+            ),
           Text(
             item.published == null
                 ? 'No publication date'
@@ -205,6 +215,10 @@ class _ItemBody extends ConsumerWidget {
               'Edited ${_fullDate(context, item.modified!)}',
               note: 'the edit date',
             ),
+          if (label != null) ...[
+            const SizedBox(height: 12),
+            LabelBanner(label, checkProblem: item.checkProblem),
+          ],
           const Divider(height: 32),
           ItemContent(item: item),
           // Image attachments show inline, sized from width and height (F8).

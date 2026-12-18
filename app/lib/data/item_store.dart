@@ -62,6 +62,33 @@ final class ItemStore {
     );
   }
 
+  /// How many starred items their publisher has removed since (F5): they
+  /// leave Starred, and a note there says so.
+  Stream<int> watchRemovedStarred() {
+    final count = _db.items.id.count();
+    return (_db.selectOnly(_db.items)
+          ..addColumns([count])
+          ..where(
+            _db.items.starred.equals(true) &
+                _db.items.removedByPublisher.equals(true),
+          ))
+        .map((row) => row.read(count) ?? 0)
+        .watchSingle();
+  }
+
+  /// Dismisses the note: unstars the removed items, which takes them, and
+  /// a feed no longer followed kept only for them, away (D14).
+  Future<void> dismissRemovedStarred() async {
+    final removed =
+        await (_db.select(_db.items)..where(
+              (i) => i.starred.equals(true) & i.removedByPublisher.equals(true),
+            ))
+            .get();
+    for (final item in removed) {
+      await setStarred(item.id, starred: false);
+    }
+  }
+
   /// One item with its feed, kept up to date; null once it's gone.
   Stream<ItemEntry?> watchItem(int id) {
     final query = _db.select(_db.items).join([

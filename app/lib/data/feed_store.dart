@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../trust/integrity.dart';
 import 'database.dart';
 
 /// How the feed list is sorted (F2).
@@ -22,6 +23,10 @@ enum FeedWarning {
 
   /// The feed has been failing to refresh for over a day.
   failing,
+
+  /// A 1.1 feed whose history doesn't check out: a broken chain, a count
+  /// going down, a rewrite with no record (D10).
+  history,
 }
 
 /// A followed feed as the list shows it.
@@ -31,12 +36,17 @@ final class FeedListEntry {
     required this.unread,
     required this.failedChecks,
     required this.pendingKey,
+    this.problems = const [],
   });
 
   final Feed feed;
   final int unread;
   final int failedChecks;
   final bool pendingKey;
+
+  /// A 1.1 feed's problems from its last refresh, those that put a warning
+  /// on the whole feed (D10).
+  final List<FeedProblem> problems;
 
   /// The title to show: the feed's, or its host if it has none.
   String get displayTitle {
@@ -47,6 +57,7 @@ final class FeedListEntry {
   List<FeedWarning> warnings(DateTime now) => [
     if (failedChecks > 0) FeedWarning.failedChecks,
     if (pendingKey) FeedWarning.keyChanged,
+    if (problems.isNotEmpty) FeedWarning.history,
     if (feed.support == 'none') FeedWarning.unsupported,
     if (feed.lastError != null &&
         now.difference(feed.lastSuccessAt ?? feed.addedAt) >
@@ -78,10 +89,12 @@ final class FeedStore {
           "(SELECT COUNT(*) FROM items i WHERE i.feed_id = f.id AND i.signature_status <> 'valid' "
           'AND i.removed_by_publisher = 0) AS failed_checks, '
           "EXISTS (SELECT 1 FROM feed_keys k WHERE k.feed_id = f.id AND k.status = 'pending') "
-          'AS pending_key '
+          'AS pending_key, '
+          '(SELECT s.problems_json FROM sync_states s WHERE s.feed_id = f.id) '
+          'AS problems_json '
           'FROM feeds f WHERE f.followed = 1 '
           'ORDER BY $order',
-          readsFrom: {_db.feeds, _db.items, _db.feedKeys},
+          readsFrom: {_db.feeds, _db.items, _db.feedKeys, _db.syncStates},
         )
         .watch()
         .map(
@@ -92,6 +105,10 @@ final class FeedStore {
                 unread: row.read<int>('unread'),
                 failedChecks: row.read<int>('failed_checks'),
                 pendingKey: row.read<bool>('pending_key'),
+                problems: switch (row.readNullable<String>('problems_json')) {
+                  final json? => feedProblems(decodeProblems(json)),
+                  null => const [],
+                },
               ),
           ],
         );

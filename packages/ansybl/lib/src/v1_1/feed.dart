@@ -2,6 +2,7 @@ import '../crypto.dart';
 import '../detect.dart';
 import '../model/feed.dart';
 import '../model/item.dart';
+import '../v1_0/check.dart' show ItemCheck, SignatureStatus;
 import '../v1_0/parser.dart' show readItem11;
 import 'check.dart';
 
@@ -106,4 +107,29 @@ Feed readFeed11({
     },
     notes: notes,
   );
+}
+
+/// One check per item of [feed] (read by [readFeed11] from [entries]), in
+/// the same order, as a 1.0 feed's checks are: each against the identity
+/// [key], never a key of the item's own (ANSYBL-CORE §4.3).
+List<ItemCheck> itemChecks11(
+  Feed feed,
+  List<Entry11> entries,
+  Ed25519PublicKey key,
+) {
+  final status = {
+    for (final e in entries)
+      if (e.kind == EntryKind.item) e.guid: e.status,
+  };
+  return [
+    for (final item in feed.items)
+      ItemCheck(
+        status: status[item.guid] ?? SignatureStatus.malformed,
+        key: key,
+        keyFromItem: false,
+        problem: status[item.guid] == SignatureStatus.malformed
+            ? "The entry's signature is malformed"
+            : null,
+      ),
+  ];
 }

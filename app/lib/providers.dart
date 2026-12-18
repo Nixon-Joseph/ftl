@@ -168,6 +168,12 @@ final starredItemsProvider = StreamProvider<List<ItemEntry>>(
   (ref) => ref.watch(itemStoreProvider).watchItems(starredOnly: true),
 );
 
+/// Starred items their publisher has removed since, for the note in
+/// Starred (F5).
+final removedStarredProvider = StreamProvider<int>(
+  (ref) => ref.watch(itemStoreProvider).watchRemovedStarred(),
+);
+
 /// Sends text through Android's share sheet. Tests override it.
 final sharerProvider =
     Provider<Future<void> Function(String text, String? subject)>(

@@ -20,10 +20,16 @@ final class FeedRead extends ReadResult {
   final Feed feed;
 }
 
-/// A version or layout this FTL can't read yet: a new major version, or 1.1
-/// before Phase 5. Try again after FTL updates (F6).
+/// A version or layout this FTL can't read yet, such as a new major
+/// version. Try again after FTL updates (F6).
 final class FeedNotSupported extends ReadResult {
   const FeedNotSupported(super.version);
+}
+
+/// A 1.1 manifest: the feed is the feed root it names, read and checked
+/// with `FeedReader11` (ANSYBL-CHUNK §10.1), not from this one document.
+final class FeedIsRoot11 extends ReadResult {
+  const FeedIsRoot11(super.version);
 }
 
 /// Why a document is [FeedUnreadable], so the app can say it plainly (F1).
@@ -86,6 +92,8 @@ ReadResult readFeedDocument(String text) {
       );
     case VersionInfo(support: Support.none):
       return FeedNotSupported(version);
+    case VersionInfo(shape: DocumentShape.manifest):
+      return FeedIsRoot11(version);
     default:
       try {
         return FeedRead(version, parseFeed10(document));

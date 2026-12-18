@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../trust/integrity.dart';
 import '../../trust/labels.dart';
 import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
@@ -294,6 +295,11 @@ class _PreviewCard extends StatelessWidget {
                     'You can follow it now.',
               )
             else ...[
+              if (preview.feedProblems11.isNotEmpty)
+                _Line(
+                  icon: Icons.warning_amber,
+                  text: historyWarning(preview.feedProblems11),
+                ),
               if (preview.version.support == Support.partial)
                 _Line(
                   icon: Icons.info_outline,

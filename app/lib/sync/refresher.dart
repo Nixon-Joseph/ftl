@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:ansybl/ansybl.dart' hide Feed;
+import 'package:drift/drift.dart' show Value;
 
 import '../data/database.dart';
 import '../data/feed_writer.dart';
@@ -119,12 +121,23 @@ final class Refresher {
     required void Function(String message) onUnreachable,
   }) async {
     try {
+      final held = await (_db.select(
+        _db.syncStates,
+      )..where((s) => s.feedId.equals(feed.id))).getSingleOrNull();
+      if (held != null) {
+        return await _poll11(feed, held, onUnreachable: onUnreachable);
+      }
       final outcome = await _loader.load(
         Uri.parse(feed.url),
         etag: feed.etag,
         lastModified: feed.lastModified,
       );
       switch (outcome) {
+        case Loaded11(:final read):
+          // The address now holds a 1.1 manifest: the feed moved on to 1.1
+          // and is polled as one from now on.
+          await _writer.saveRead11(feedId: feed.id, read: read);
+          return RefreshResult.updated;
         case LoadFailed(:final failure)
             when failure.error == FetchError.network:
           onUnreachable(failure.message);
@@ -152,6 +165,13 @@ final class Refresher {
                 feedId: feed.id,
                 error: kind.name,
                 message: reason,
+              );
+              return RefreshResult.failed;
+            case FeedIsRoot11():
+              await _writer.saveFailure(
+                feedId: feed.id,
+                error: 'notAnsybl',
+                message: "Couldn't read the 1.1 feed root this manifest names",
               );
               return RefreshResult.failed;
             case FeedNotSupported(:final version):
@@ -185,6 +205,59 @@ final class Refresher {
         message: '$e',
       );
       return RefreshResult.failed;
+    }
+  }
+
+  /// Polls a followed 1.1 feed (F5): the head with `If-None-Match`, and only
+  /// what's new. An integrity problem is stored as the feed's warning and
+  /// its state isn't moved on (D10, CHUNK §13).
+  Future<RefreshResult> _poll11(
+    Feed feed,
+    SyncState held, {
+    required void Function(String message) onUnreachable,
+  }) async {
+    final json = (jsonDecode(held.stateJson) as Map).cast<String, Object?>();
+    final state = FeedSync11.fromJson(
+      (json['sync']! as Map).cast<String, Object?>(),
+    );
+    final result = await _loader.poll11(state);
+    switch (result) {
+      case SyncUnchanged():
+        await _writer.saveNotModified(feedId: feed.id);
+        return RefreshResult.notModified;
+      case SyncChecked():
+        await _writer.saveRead11(feedId: feed.id, read: result);
+        return RefreshResult.updated;
+      case SyncFailed(:final failure) when failure.error == FetchError.network:
+        onUnreachable(failure.message);
+        return RefreshResult.offline;
+      case SyncFailed(:final path, :final failure):
+        await _writer.saveFailure(
+          feedId: feed.id,
+          error: failure.error.name,
+          message: '$path: ${failure.message}',
+        );
+        return RefreshResult.failed;
+      case SyncIsFeed10():
+        // Back to one 1.0 document: read it as 1.0 from now on.
+        await _writer.forget11(feedId: feed.id);
+        final current = await (_db.select(
+          _db.feeds,
+        )..where((f) => f.id.equals(feed.id))).getSingle();
+        return _refresh(
+          current.copyWith(
+            etag: const Value(null),
+            lastModified: const Value(null),
+          ),
+          onUnreachable: onUnreachable,
+        );
+      case SyncNotAFeed():
+        await _writer.saveFailure(
+          feedId: feed.id,
+          error: 'notAnsybl',
+          message: 'The feed root no longer holds an Ansybl feed',
+        );
+        return RefreshResult.failed;
     }
   }
 }

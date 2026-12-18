@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
 import '../../sync/loader.dart';
+import '../../trust/integrity.dart';
 import '../../trust/labels.dart';
 import 'feed_address.dart';
 import 'messages.dart';
@@ -56,7 +57,8 @@ final class FeedPreview {
   FeedPreview({
     required this.url,
     required this.version,
-    required this.fetch,
+    this.fetch,
+    this.read11,
     this.feed,
     this.checks = const [],
     this.labels = const {},
@@ -66,7 +68,12 @@ final class FeedPreview {
   /// The address to store: the end of any permanent redirects (F3).
   final Uri url;
   final a.VersionInfo version;
-  final a.FetchOk fetch;
+
+  /// The 1.0 document fetched, for its validators.
+  final a.FetchOk? fetch;
+
+  /// The 1.1 feed root read, to store as it is on follow (F5).
+  final a.SyncChecked? read11;
 
   /// Null when the version can't be read yet (F6).
   final a.Feed? feed;
@@ -79,6 +86,10 @@ final class FeedPreview {
   final int? keptFeedId;
 
   bool get readable => feed != null;
+
+  /// What's wrong with a 1.1 feed's history as a whole (D10).
+  List<FeedProblem> get feedProblems11 =>
+      feedProblems(problemsOf(read11?.problems ?? const []));
 
   String get title {
     final title = feed?.title.trim() ?? '';
@@ -137,6 +148,40 @@ class AddFeedController extends Notifier<AddFeedState> {
     switch (outcome) {
       case LoadFailed(:final failure):
         state = AddProblem(fetchFailureMessage(failure));
+      case Loaded11(:final read, :final url):
+        final match = await store.findByUrl({url});
+        if (request != _request) return;
+        if (match != null && match.followed) {
+          state = AddAlreadyFollowing(match);
+          return;
+        }
+        final shown = outcome.feed;
+        if (shown == null) {
+          final problems = read.problems;
+          state = AddProblem(
+            "This Ansybl 1.1 feed can't be read: "
+            '${problems.isEmpty ? 'its manifest or key bundle is missing' : problems.first.message}.',
+          );
+          return;
+        }
+        final version = a.detectVersion(read.manifest);
+        final labels = await _labels(
+          shown.feed,
+          shown.checks,
+          partialSupport: version.support == a.Support.partial,
+        );
+        if (request != _request) return;
+        state = AddPreview(
+          FeedPreview(
+            url: url,
+            version: version,
+            read11: read,
+            feed: shown.feed,
+            checks: shown.checks,
+            labels: labels,
+            keptFeedId: match?.id,
+          ),
+        );
       case LoadNotModified():
         // Never sent: there are no validators before a feed is followed.
         state = const AddProblem('The server sent nothing to read.');
@@ -150,6 +195,10 @@ class AddFeedController extends Notifier<AddFeedState> {
         }
         state = switch (checked.result) {
           a.FeedUnreadable() && final r => AddProblem(unreadableMessage(r)),
+          a.FeedIsRoot11() => const AddProblem(
+            "This is an Ansybl 1.1 manifest, but FTL couldn't read the feed "
+            'root it belongs to.',
+          ),
           a.FeedNotSupported(:final version) => AddPreview(
             FeedPreview(
               url: stored,
@@ -209,14 +258,18 @@ class AddFeedController extends Notifier<AddFeedState> {
     final writer = ref.read(feedWriterProvider);
     try {
       final id = switch (p.feed) {
+        _ when p.read11 != null => await writer.saveRead11(
+          feedId: p.keptFeedId,
+          read: p.read11!,
+        ),
         final feed? => await writer.saveRead(
           feedId: p.keptFeedId,
           url: p.url,
           feed: feed,
           version: p.version,
           checks: p.checks,
-          etag: p.fetch.etag,
-          lastModified: p.fetch.lastModified,
+          etag: p.fetch?.etag,
+          lastModified: p.fetch?.lastModified,
         ),
         null => await writer.followNotSupported(
           feedId: p.keptFeedId,

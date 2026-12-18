@@ -281,6 +281,12 @@ Future<int> report(String text, IOSink out) async {
         "Not supported: this version of the ansybl package can't read it yet",
       );
       return 2;
+    case FeedIsRoot11():
+      out.writeln(
+        'A 1.1 manifest: check its feed root instead (the folder holding it, '
+        'or its URL)',
+      );
+      return 2;
     case FeedRead(feed: final f):
       feed = f;
   }

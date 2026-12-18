@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -54,6 +55,45 @@ void main() {
           );
       expect(await db.select(db.feeds).get(), hasLength(1));
       expect(feedId, 1);
+      await db.close();
+    },
+  );
+
+  test(
+    'from schema 2 (before Ansybl 1.1): every feed, item and star is kept',
+    () async {
+      final schema = await verifier.schemaAt(2);
+      final old = v2.DatabaseAtV2(schema.newConnection());
+      // 2026-12-18 in seconds, as Drift stores dates by default.
+      const t = 1797552000;
+      await old.customStatement(
+        "INSERT INTO feeds (url, followed, title, added_at) VALUES "
+        "('https://example.com/feed.ansybl', 1, 'Kept', $t), "
+        "('https://example.com/gone.ansybl', 0, 'Unfollowed', $t)",
+      );
+      await old.customStatement(
+        "INSERT INTO items (feed_id, item_id, raw, signature_status, starred, "
+        "first_seen_at, updated_at) VALUES "
+        "(1, 'https://example.com/p/1', '{}', 'valid', 1, $t, $t), "
+        "(2, 'https://example.com/p/2', '{}', 'valid', 1, $t, $t), "
+        "(1, 'https://example.com/p/3', '{}', 'mismatch', 0, $t, $t)",
+      );
+      await old.close();
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 3);
+      final feeds = await db.select(db.feeds).get();
+      expect(feeds.map((f) => (f.title, f.followed)), [
+        ('Kept', true),
+        ('Unfollowed', false),
+      ]);
+      final items = await db.select(db.items).get();
+      expect(items.map((i) => (i.itemId, i.starred, i.guid)), [
+        ('https://example.com/p/1', true, null),
+        ('https://example.com/p/2', true, null),
+        ('https://example.com/p/3', false, null),
+      ]);
+      expect(await db.select(db.syncStates).get(), isEmpty);
       await db.close();
     },
   );

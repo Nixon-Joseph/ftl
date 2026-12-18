@@ -83,4 +83,23 @@ void main() {
       expect(read.item!.guid, '01A');
     },
   );
+
+  test('one check per item, against the identity key', () async {
+    final c = await check('spec/feeds/$_hex');
+    final feed = feedOf(c);
+    final checks = itemChecks11(feed, c.feeds['posts']!.entries, c.key!);
+    expect(checks, hasLength(feed.items.length));
+    for (final check in checks) {
+      expect(check.status, SignatureStatus.valid);
+      expect(check.key, c.key);
+      expect(check.keyFromItem, isFalse);
+    }
+  });
+
+  test("a changed entry's check doesn't match", () async {
+    final c = await check('changed-entry/$_hex');
+    final feed = feedOf(c);
+    final checks = itemChecks11(feed, c.feeds['posts']!.entries, c.key!);
+    expect(checks.map((c) => c.status), contains(SignatureStatus.mismatch));
+  });
 }

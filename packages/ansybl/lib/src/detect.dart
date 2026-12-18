@@ -82,14 +82,30 @@ final class VersionInfo {
   final String? declaredText;
 }
 
-/// The newest version this package reads, per major version.
-AnsyblVersion? _newestSupported(int major) {
+/// The newest of [versions] with [major] as its major version.
+AnsyblVersion? _newest(List<String> versions, int major) {
   AnsyblVersion? newest;
-  for (final text in supportedVersions) {
+  for (final text in versions) {
     final v = AnsyblVersion.tryParse(text)!;
     if (v.major == major && (newest == null || v > newest)) newest = v;
   }
   return newest;
+}
+
+/// The manifest versions: every supported version from 1.1 on.
+final manifestVersions = [
+  for (final v in supportedVersions)
+    if (AnsyblVersion.tryParse(v)!.compareTo(const AnsyblVersion(1, 1)) >= 0) v,
+];
+
+/// Full for one of [versions], partial for a newer one of the same major
+/// version, none otherwise (D9).
+Support _support(AnsyblVersion declared, List<String> versions) {
+  if (versions.contains('$declared')) return Support.full;
+  final newest = _newest(versions, declared.major);
+  if (newest == null) return Support.none;
+  if (declared > newest) return Support.partial;
+  return Support.none;
 }
 
 extension on AnsyblVersion {
@@ -119,12 +135,13 @@ VersionInfo detectVersion(Object? document) {
       : AnsyblVersion.tryParse(versionText);
 
   if (document['type'] == 'feed_manifest') {
-    // A 1.1 manifest (ANSYBL-CORE §8.1). The package checks 1.1 feed roots
-    // (checkFeedRoot11); until the app reads them, it can't be read here.
+    // A 1.1 manifest (ANSYBL-CORE §8.1): its feed root is read with
+    // FeedReader11. A newer 1.x is read as 1.1 (D9).
+    final version = declared ?? const AnsyblVersion(1, 1);
     return VersionInfo(
       shape: DocumentShape.manifest,
-      support: Support.none,
-      declared: declared ?? const AnsyblVersion(1, 1),
+      support: _support(version, manifestVersions),
+      declared: version,
       declaredText: versionText,
     );
   }
@@ -138,20 +155,11 @@ VersionInfo detectVersion(Object? document) {
     );
   }
 
-  final Support support;
-  if (declared == null) {
-    support = Support.full;
-  } else if (supportedVersions.contains(declared.toString())) {
-    support = Support.full;
-  } else {
-    final newest = _newestSupported(declared.major);
-    support = newest != null && declared > newest
-        ? Support.partial
-        : Support.none;
-  }
   return VersionInfo(
     shape: DocumentShape.feedDocument,
-    support: support,
+    support: declared == null
+        ? Support.full
+        : _support(declared, documentVersions),
     declared: declared,
     declaredText: versionText,
   );

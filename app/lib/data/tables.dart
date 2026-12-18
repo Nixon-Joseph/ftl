@@ -98,6 +98,11 @@ class Items extends Table {
   /// The item's Ansybl `id`: items are matched by it across refreshes (F4).
   TextColumn get itemId => text()();
 
+  /// In a 1.1 feed, the item's place in the chain: what redactions name
+  /// (ANSYBL-CORE §3.4). `null` for a 1.0 item. A 1.1 item is signed whole,
+  /// so none of its fields is "not covered by the signature" (D41).
+  TextColumn get guid => text().nullable()();
+
   TextColumn get url => text().nullable()();
   TextColumn get title => text().nullable()();
   TextColumn get summary => text().nullable()();
@@ -149,6 +154,30 @@ class Items extends Table {
   List<Set<Column>> get uniqueKeys => [
     {feedId, itemId},
   ];
+}
+
+/// What FTL keeps of a followed Ansybl 1.1 feed between refreshes: the
+/// reader's state (`FeedSync11` as JSON: identity key, head ETag, held
+/// tips and line hashes) and the integrity problems of the last refresh,
+/// shown as the feed's warning until one comes back clean (D10, F5).
+class SyncStates extends Table {
+  IntColumn get feedId =>
+      integer().references(Feeds, #id, onDelete: KeyAction.cascade)();
+
+  TextColumn get stateJson => text()();
+
+  /// `[{"kind":...,"where":...,"message":...}]`; empty when the last
+  /// refresh checked out.
+  TextColumn get problemsJson => text().withDefault(const Constant('[]'))();
+
+  /// Where the feed says it moved (CORE §9), until it's followed or
+  /// refused.
+  TextColumn get movedTo => text().nullable()();
+
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {feedId};
 }
 
 /// Small settings: load images (D19), list sort.

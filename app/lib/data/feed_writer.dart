@@ -99,6 +99,170 @@ final class FeedWriter {
     });
   }
 
+  /// Stores a 1.1 feed that was read or polled (F5): its details when the
+  /// manifest was fetched, its identity key, its new items, the redactions
+  /// among its entries, and the reader's state for the next poll.
+  ///
+  /// With [feedId], updates that feed; without, adds it as followed, with its
+  /// identity key trusted. Returns the feed's id.
+  Future<int> saveRead11({int? feedId, required a.SyncChecked read}) {
+    final now = _clock();
+    return _db.transaction(() async {
+      final held = feedId == null
+          ? null
+          : await (_db.select(
+              _db.syncStates,
+            )..where((s) => s.feedId.equals(feedId))).getSingleOrNull();
+      final heldJson = held == null
+          ? const <String, Object?>{}
+          : (jsonDecode(held.stateJson) as Map).cast<String, Object?>();
+      final manifest =
+          read.manifest ??
+          (heldJson['manifest'] as Map?)?.cast<String, Object?>();
+      final identity = read.state.identity;
+      final key = identity.isEmpty ? null : read.state.key;
+      final feed = manifest == null || key == null
+          ? null
+          : a.readFeed11(manifest: manifest, key: key, entries: read.entries);
+
+      final version = manifest == null ? null : a.detectVersion(manifest);
+      var fields = FeedsCompanion(
+        url: Value('${read.state.feedRoot}/feed.ansybl'),
+        followed: const Value(true),
+        etag: const Value(null),
+        lastModified: const Value(null),
+        lastFetchAt: Value(now),
+        lastSuccessAt: Value(now),
+        lastError: const Value(null),
+        lastErrorMessage: const Value(null),
+        failureCount: const Value(0),
+        nextAttemptAt: const Value(null),
+        unsupportedByAppVersion: const Value(null),
+      );
+      if (version != null) {
+        fields = fields.copyWith(
+          versionText: Value(version.declaredText),
+          support: Value(version.support.name),
+        );
+      }
+      if (read.manifest != null && feed != null) {
+        fields = fields.copyWith(
+          title: Value(feed.title),
+          description: Value(feed.description),
+          iconUrl: Value(feed.icon),
+          homePageUrl: Value(feed.homePageUrl),
+          language: Value(feed.language),
+          authorName: Value(feed.author.name),
+          authorUrl: Value(feed.author.url),
+          authorAvatar: Value(feed.author.avatar),
+          notesJson: Value(
+            jsonEncode([
+              for (final n in feed.notes)
+                {'path': n.path, 'message': n.message},
+            ]),
+          ),
+        );
+      }
+
+      final int id;
+      if (feedId == null) {
+        id = await _db
+            .into(_db.feeds)
+            .insert(fields.copyWith(addedAt: Value(now)));
+      } else {
+        id = feedId;
+        await (_db.update(
+          _db.feeds,
+        )..where((f) => f.id.equals(id))).write(fields);
+      }
+      if (key != null) await _recordKey(id, key.encoded, now);
+
+      DateTime? newestChange;
+      if (feed != null) {
+        final checks = a.itemChecks11(feed, read.entries, key!);
+        // Removed by the publisher once, removed for good: an older chunk
+        // read later still holds the item its newer tombstone withdrew.
+        final gone = {
+          for (final i
+              in await (_db.select(_db.items)..where(
+                    (i) =>
+                        i.feedId.equals(id) & i.removedByPublisher.equals(true),
+                  ))
+                  .get())
+            i.guid,
+        };
+        for (final (i, item) in feed.items.indexed) {
+          if (gone.contains(item.guid)) continue;
+          final changedAt = await _upsertItem(id, item, checks[i], now);
+          if (changedAt != null &&
+              (newestChange == null || changedAt.isAfter(newestChange))) {
+            newestChange = changedAt;
+          }
+        }
+      }
+
+      // Redactions hide their target and delete FTL's copy: never called
+      // deletion by FTL or tampering (CHUNK §9). A tombstone may come in a
+      // later poll than its target, so stored items are searched too.
+      final removed = {
+        ...a.withdrawnGuids(read.entries),
+        ...a.removedGuids(read.entries),
+      };
+      if (removed.isNotEmpty) {
+        await (_db.update(
+          _db.items,
+        )..where((i) => i.feedId.equals(id) & i.guid.isIn(removed))).write(
+          const ItemsCompanion(
+            removedByPublisher: Value(true),
+            title: Value(null),
+            summary: Value(null),
+            contentText: Value(null),
+            contentHtml: Value(null),
+            contentMarkdown: Value(null),
+            attachmentsJson: Value('[]'),
+            interactionsJson: Value(null),
+            raw: Value('{}'),
+          ),
+        );
+      }
+      if (newestChange != null) {
+        await (_db.update(_db.feeds)..where((f) => f.id.equals(id))).write(
+          FeedsCompanion(lastChangeAt: Value(newestChange)),
+        );
+      }
+
+      await _db
+          .into(_db.syncStates)
+          .insertOnConflictUpdate(
+            SyncStatesCompanion.insert(
+              feedId: Value(id),
+              stateJson: jsonEncode({
+                'sync': read.state.toJson(),
+                'manifest': ?manifest,
+              }),
+              problemsJson: Value(
+                jsonEncode([
+                  for (final p in read.problems)
+                    {
+                      'kind': p.kind.name,
+                      'where': p.where,
+                      'message': p.message,
+                    },
+                ]),
+              ),
+              movedTo: Value(read.movedTo),
+              updatedAt: now,
+            ),
+          );
+      return id;
+    });
+  }
+
+  /// A followed 1.1 feed that is now a 1.0 feed document again: its 1.1
+  /// state is dropped, and it's refreshed as 1.0 from now on.
+  Future<void> forget11({required int feedId}) =>
+      (_db.delete(_db.syncStates)..where((s) => s.feedId.equals(feedId))).go();
+
   /// Follows a feed of a version this FTL can't read yet (F1, F6): stored
   /// by address alone, to be read after FTL updates. With [feedId], follows
   /// a feed kept for its starred items again (D14). Returns the feed's id.
@@ -252,6 +416,7 @@ final class FeedWriter {
       authorKey: Value(item.author?.publicKeyText),
       authorUrl: Value(item.author?.url),
       authorAvatar: Value(item.author?.avatar),
+      guid: Value(item.guid),
       inReplyTo: Value(item.inReplyTo),
       tagsJson: Value(jsonEncode(item.tags)),
       attachmentsJson: Value(

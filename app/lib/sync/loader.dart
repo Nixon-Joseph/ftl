@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import 'package:ansybl/ansybl.dart';
+import 'package:http/http.dart' as http;
 
 /// Fetches a feed, then reads and checks it off the main thread (F7).
 ///
@@ -10,10 +11,23 @@ final class FeedLoader {
   FeedLoader(
     this._client, {
     Future<Checked> Function(String body)? readAndCheck,
-  }) : _readAndCheck = readAndCheck ?? readAndCheckInIsolate;
+    Run11? run11,
+  }) : _readAndCheck = readAndCheck ?? readAndCheckInIsolate,
+       _run11 = run11 ?? runInIsolate11(_client.userAgent);
 
   final FeedClient _client;
   final Future<Checked> Function(String body) _readAndCheck;
+  final Run11 _run11;
+
+  /// Reads a 1.1 feed for the first time: [address] is its feed root or
+  /// manifest (F1, ANSYBL-CHUNK §10.1).
+  Future<Sync11> follow11(Uri address) =>
+      _run11((reader) => reader.follow(address));
+
+  /// Polls a followed 1.1 feed: one small request when nothing changed
+  /// (F5, ANSYBL-CHUNK §10.2).
+  Future<Sync11> poll11(FeedSync11 held) =>
+      _run11((reader) => reader.poll(held));
 
   Future<LoadOutcome> load(
     Uri url, {
@@ -25,16 +39,69 @@ final class FeedLoader {
       etag: etag,
       lastModified: lastModified,
     );
+    final LoadOutcome outcome;
     switch (fetched) {
       case FetchFailed():
-        return LoadFailed(fetched);
+        outcome = LoadFailed(fetched);
       case FetchNotModified(:final finalUrl, :final permanentUrl):
         return LoadNotModified(finalUrl: finalUrl, permanentUrl: permanentUrl);
-      case FetchOk(:final body):
-        return Loaded(fetch: fetched, checked: await _readAndCheck(body));
+      case FetchOk(:final body, :final finalUrl):
+        final checked = await _readAndCheck(body);
+        if (checked.result is FeedIsRoot11) {
+          return switch (await follow11(finalUrl)) {
+            final SyncChecked read => Loaded11(read),
+            SyncFailed(:final failure) => LoadFailed(failure),
+            _ => Loaded(fetch: fetched, checked: checked),
+          };
+        }
+        outcome = Loaded(fetch: fetched, checked: checked);
     }
+    // A 1.1 feed root is a folder: its own address may answer with a web
+    // page or nothing at all. Its manifest is `<root>/feed.ansybl` (F1).
+    if (_mayBeRoot(url, outcome)) {
+      if (await follow11(url) case final SyncChecked read) {
+        return Loaded11(read);
+      }
+    }
+    return outcome;
+  }
+
+  static bool _mayBeRoot(Uri url, LoadOutcome outcome) {
+    if (url.path.endsWith('.ansybl')) return false;
+    return switch (outcome) {
+      LoadFailed(:final failure) => failure.statusCode == 404,
+      Loaded(:final checked) => switch (checked.result) {
+        FeedUnreadable(:final kind) => kind != UnreadableKind.missingRequired,
+        _ => false,
+      },
+      _ => false,
+    };
   }
 }
+
+/// Runs a task with a [FeedReader11]: where, decides the caller.
+typedef Run11 = Future<Sync11> Function(
+  Future<Sync11> Function(FeedReader11) task,
+);
+
+/// Runs 1.1 reads in a background isolate with a client of its own: each
+/// entry's signature is checked as it's read, and that mustn't stall the
+/// interface (F7).
+Run11 runInIsolate11(String userAgent) =>
+    (task) => Isolate.run(() async {
+      final client = http.Client();
+      try {
+        return await task(
+          FeedReader11(FeedClient(client: client, userAgent: userAgent)),
+        );
+      } finally {
+        client.close();
+      }
+    });
+
+/// Runs 1.1 reads on the current isolate, with [client]: for tests.
+Run11 runHere11(FeedClient client) =>
+    (task) => task(FeedReader11(client));
 
 /// A document read, with every item checked when it could be read.
 final class Checked {
@@ -71,6 +138,31 @@ final class Loaded extends LoadOutcome {
 
   final FetchOk fetch;
   final Checked checked;
+}
+
+/// A 1.1 feed root, read and checked for the first time (F5). Its entries
+/// and [SyncChecked.problems] are what a refresh would store.
+final class Loaded11 extends LoadOutcome {
+  const Loaded11(this.read);
+
+  final SyncChecked read;
+
+  /// The feed as FTL shows it, and one check per item; `null` when the
+  /// manifest or key bundle couldn't be read.
+  ({Feed feed, List<ItemCheck> checks})? get feed {
+    final manifest = read.manifest;
+    if (manifest == null || read.state.identity.isEmpty) return null;
+    final key = read.state.key;
+    final feed = readFeed11(
+      manifest: manifest,
+      key: key,
+      entries: read.entries,
+    );
+    return (feed: feed, checks: itemChecks11(feed, read.entries, key));
+  }
+
+  /// Where the feed's manifest is: the address to store.
+  Uri get url => Uri.parse('${read.state.feedRoot}/feed.ansybl');
 }
 
 /// Nothing changed since the stored validators (a 304).

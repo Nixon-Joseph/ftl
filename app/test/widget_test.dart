@@ -9,6 +9,7 @@ import 'package:ftl/data/database.dart';
 import 'package:ftl/features/common/refresh_message.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/feed_host11.dart';
 import 'support/harness.dart';
 
 void main() {
@@ -439,6 +440,51 @@ void main() {
       await tester.tap(find.byTooltip('Show all items'));
       await h.settle();
       expect(titles(tester), ['A read', 'A unread']);
+      await h.finish();
+    });
+  });
+
+  group('an Ansybl 1.1 feed (F5)', () {
+    testWidgets('previewed from its feed root, followed, and read', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.root11 = 'spec/feeds/$exampleHex';
+      await h.pump();
+
+      await h.addViaScreen('$exampleRoot');
+      expect(find.text('Field Notes'), findsOneWidget);
+      expect(find.textContaining('Ansybl 1.1 · 4 items'), findsOneWidget);
+      expect(find.text('4 items are signed by this feed'), findsOneWidget);
+      expect(find.textContaining("doesn't check out"), findsNothing);
+      expect(await h.db.select(h.db.feeds).get(), isEmpty);
+
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      expect(find.text('Following Field Notes'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget, reason: 'unread count');
+
+      // Every field of a 1.1 item is signed (D41): none is marked.
+      await tester.tap(find.text('Field Notes'));
+      await h.settle();
+      await tester.tap(find.text('Hello'));
+      await h.settle();
+      await tester.scrollUntilVisible(find.text('#meta'), 100);
+      expect(find.text('#ansybl'), findsOneWidget);
+      expect(find.textContaining('Not covered by the signature'), findsNothing);
+      expect(find.textContaining('not covered by the signature'), findsNothing);
+      await h.finish();
+    });
+
+    testWidgets('a broken history shows on the preview (D10)', (tester) async {
+      final h = Harness(tester);
+      h.web.root11 = 'broken-chain/$exampleHex';
+      await h.pump();
+      await h.addViaScreen('$exampleRoot/feed.ansybl');
+      expect(
+        find.textContaining("This feed's history doesn't check out"),
+        findsOneWidget,
+      );
       await h.finish();
     });
   });

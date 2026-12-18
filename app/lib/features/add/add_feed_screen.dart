@@ -1,3 +1,4 @@
+import 'package:ansybl/ansybl.dart' show Support;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
 import 'add_feed_controller.dart';
 import 'feed_address.dart';
+import '../common/version_messages.dart';
 
 /// Add feed (F1): type, paste or share an address, see a preview, follow.
 class AddFeedScreen extends ConsumerStatefulWidget {
@@ -288,11 +290,15 @@ class _PreviewCard extends StatelessWidget {
               _Line(
                 icon: Icons.update,
                 text:
-                    "This feed uses a version of Ansybl this FTL can't read "
-                    'yet. You can follow it now; FTL will read it after an '
-                    'update.',
+                    '${noSupportMessage(preview.version.declaredText)} '
+                    'You can follow it now.',
               )
             else ...[
+              if (preview.version.support == Support.partial)
+                _Line(
+                  icon: Icons.info_outline,
+                  text: partialSupportMessage(preview.version.declaredText),
+                ),
               for (final label in ItemLabel.values)
                 if (preview.labels[label] case final n? when n > 0)
                   _LabelLine(label: label, count: n),

@@ -10,7 +10,8 @@ import '../common/refresh_message.dart';
 import '../add/messages.dart';
 import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
-import '../common/trust_key.dart';
+import '../common/version_messages.dart';
+import '../common/feed_warnings.dart';
 
 /// The list of followed feeds, and the home screen (F2).
 class FeedsScreen extends ConsumerStatefulWidget {
@@ -118,7 +119,7 @@ class _FeedTile extends ConsumerWidget {
     final warnings = entry.warnings(now);
     final subtitle = switch (feed) {
       _ when warnings.contains(FeedWarning.unsupported) =>
-        "Uses a version FTL can't read yet",
+        "Uses ${versionName(feed.versionText)}, which FTL can't read yet",
       _ when warnings.contains(FeedWarning.failing) => storedErrorSummary(
         feed.lastError!,
       ),
@@ -145,7 +146,8 @@ class _FeedTile extends ConsumerWidget {
             IconButton(
               icon: Icon(Icons.warning_amber, color: theme.colorScheme.error),
               tooltip: 'Warnings',
-              onPressed: () => _showWarnings(context, ref, entry, warnings),
+              // The mark opens the feed's details, which explain it (F2, F11).
+              onPressed: () => context.push(Routes.feedDetails(feed.id)),
             ),
           if (entry.unread > 0)
             Badge(
@@ -180,101 +182,21 @@ Future<void> _showActions(
           subtitle: Text(entry.feed.url),
         ),
         ListTile(
+          leading: const Icon(Icons.info_outline),
+          title: const Text('Feed details'),
+          onTap: () {
+            Navigator.of(sheet).pop();
+            context.push(Routes.feedDetails(entry.feed.id));
+          },
+        ),
+        ListTile(
           leading: const Icon(Icons.remove_circle_outline),
           title: const Text('Unfollow'),
           onTap: () async {
             Navigator.of(sheet).pop();
-            final ok = await _confirmUnfollow(context, entry.displayTitle);
+            final ok = await confirmUnfollow(context, entry.displayTitle);
             if (ok) await ref.read(feedStoreProvider).unfollow(entry.feed.id);
           },
-        ),
-      ],
-    ),
-  ),
-);
-
-Future<bool> _confirmUnfollow(BuildContext context, String title) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text('Unfollow $title?'),
-        content: const Text(
-          "Its items will be deleted from this phone. Items you've starred "
-          'are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: const Text('Unfollow'),
-          ),
-        ],
-      ),
-    ) ??
-    false;
-
-Future<void> _showWarnings(
-  BuildContext context,
-  WidgetRef ref,
-  FeedListEntry entry,
-  List<FeedWarning> warnings,
-) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  builder: (sheet) => SafeArea(
-    child: ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      children: [
-        Text(
-          entry.displayTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
-        for (final w in warnings) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.warning_amber),
-            title: Text(switch (w) {
-              FeedWarning.failedChecks =>
-                "${entry.failedChecks} ${entry.failedChecks == 1 ? "item doesn't" : "items don't"} "
-                    'pass the signature check',
-              FeedWarning.keyChanged =>
-                "This feed's key has changed. Its new items are labelled as "
-                    "signed by a key FTL doesn't recognise until you trust "
-                    'the new key.',
-              FeedWarning.unsupported =>
-                "This feed uses a version of Ansybl this FTL can't read "
-                    'yet. It will be read after an update.',
-              FeedWarning.failing =>
-                "Hasn't refreshed for over a day: "
-                    '${entry.feed.lastErrorMessage ?? storedErrorSummary(entry.feed.lastError!)}',
-            }),
-          ),
-          if (w == FeedWarning.keyChanged)
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.tonal(
-                onPressed: () async {
-                  Navigator.of(sheet).pop();
-                  await confirmTrustNewKey(
-                    context,
-                    ref,
-                    feedId: entry.feed.id,
-                    feedTitle: entry.displayTitle,
-                  );
-                },
-                child: const Text('Trust the new key'),
-              ),
-            ),
-        ],
-        Text(
-          'Feed details, with every check and what to do, come in a later '
-          'version.',
-          style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
     ),

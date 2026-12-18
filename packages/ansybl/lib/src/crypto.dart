@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart' as c;
+import 'package:hashlib/hashlib.dart' show blake3;
 
 /// The prefix Ansybl puts before Ed25519 keys and signatures.
 const ed25519Prefix = 'ed25519:';
@@ -66,6 +67,9 @@ Uint8List _decodePrefixed(String text, String what, int length) {
 ///
 /// Two keys are equal when their bytes are, so a key can be looked up among
 /// the keys of followed feeds (D12).
+/// The prefix of a BLAKE3-256 hash.
+const blake3Prefix = 'b3:';
+
 final class Ed25519PublicKey {
   Ed25519PublicKey._(this.bytes)
     : encoded = '$ed25519Prefix${base64.encode(bytes)}';
@@ -79,6 +83,11 @@ final class Ed25519PublicKey {
 
   /// The key as Ansybl writes it: `ed25519:<base64>`.
   final String encoded;
+
+  /// The identity's fingerprint: BLAKE3-256 of the 32 raw key bytes,
+  /// `b3:` + 64 lowercase hex digits (ANSYBL-CORE §4.4). A 1.0 feed's key
+  /// keeps this fingerprint when it moves to 1.1.
+  String get fingerprint => '$blake3Prefix${blake3.convert(bytes).hex()}';
 
   @override
   bool operator ==(Object other) =>

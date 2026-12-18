@@ -19,13 +19,17 @@ enum ItemLabel {
 /// The label for one item, from its check and the keys FTL trusts.
 ///
 /// [trustedKeys] holds the feed's own trusted key and the trusted keys of
-/// every followed feed, as `ed25519:<base64>`.
+/// every followed feed, as `ed25519:<base64>`. In a feed of a newer 1.x
+/// ([partialSupport]) the signing rules may have changed, so a failed check
+/// couldn't be checked rather than doesn't match (D9).
 ItemLabel labelFor({
   required SignatureStatus status,
   required String? signedBy,
   required Set<String> trustedKeys,
+  bool partialSupport = false,
 }) => switch (status) {
   SignatureStatus.malformed => ItemLabel.unchecked,
+  SignatureStatus.mismatch when partialSupport => ItemLabel.unchecked,
   SignatureStatus.mismatch => ItemLabel.mismatch,
   SignatureStatus.valid =>
     signedBy != null && trustedKeys.contains(signedBy)

@@ -28,10 +28,11 @@ final class TrustedKeys {
 
   /// An item's label: verified when it's signed by its own feed's key or
   /// by the key of any followed feed (D12).
-  ItemLabel labelOf(Item item) => labelFor(
+  ItemLabel labelOf(Item item, {bool partialSupport = false}) => labelFor(
     status: item.signatureStatus,
     signedBy: item.signedBy,
     trustedKeys: {...followed, ...?byFeed[item.feedId]},
+    partialSupport: partialSupport,
   );
 }
 

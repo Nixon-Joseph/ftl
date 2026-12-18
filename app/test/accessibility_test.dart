@@ -62,6 +62,11 @@ void main() {
       await tester.tap(find.text('FTL test feed'));
       await h.settle();
       await check('feed');
+      await tester.tap(find.byTooltip('Feed details'));
+      await h.settle();
+      await check('feed details');
+      await tester.pageBack();
+      await h.settle();
 
       await tester.tap(find.text('Third: Markdown with an image'));
       await h.settle();

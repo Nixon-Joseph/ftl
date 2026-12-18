@@ -165,7 +165,11 @@ class AddFeedController extends Notifier<AddFeedState> {
               fetch: fetch,
               feed: feed,
               checks: checked.checks,
-              labels: await _labels(feed, checked.checks),
+              labels: await _labels(
+                feed,
+                checked.checks,
+                partialSupport: version.support == a.Support.partial,
+              ),
               keptFeedId: match?.id,
             ),
           ),
@@ -175,8 +179,9 @@ class AddFeedController extends Notifier<AddFeedState> {
 
   Future<Map<ItemLabel, int>> _labels(
     a.Feed feed,
-    List<a.ItemCheck> checks,
-  ) async {
+    List<a.ItemCheck> checks, {
+    required bool partialSupport,
+  }) async {
     final trusted = await ref
         .read(feedStoreProvider)
         .trustedKeysOfFollowedFeeds();
@@ -188,6 +193,7 @@ class AddFeedController extends Notifier<AddFeedState> {
         status: check.status,
         signedBy: check.key?.encoded,
         trustedKeys: trusted,
+        partialSupport: partialSupport,
       );
       counts[label] = (counts[label] ?? 0) + 1;
     }

@@ -122,19 +122,19 @@ final class FeedStore {
   }
 
   /// Stops following a feed: deletes its items except starred ones, which
-  /// stay with the feed's name (D14). The feed row goes too when nothing is
-  /// starred.
+  /// stay with the feed's name and keys, so they stay verified (D14, D12).
+  /// The feed row and its keys go too when nothing is starred.
   Future<void> unfollow(int feedId) => _db.transaction(() async {
     await (_db.delete(
       _db.items,
     )..where((i) => i.feedId.equals(feedId) & i.starred.equals(false))).go();
-    await (_db.delete(
-      _db.feedKeys,
-    )..where((k) => k.feedId.equals(feedId))).go();
     final starred = await (_db.select(
       _db.items,
     )..where((i) => i.feedId.equals(feedId))).get();
     if (starred.isEmpty) {
+      await (_db.delete(
+        _db.feedKeys,
+      )..where((k) => k.feedId.equals(feedId))).go();
       await (_db.delete(_db.feeds)..where((f) => f.id.equals(feedId))).go();
     } else {
       await (_db.update(_db.feeds)..where((f) => f.id.equals(feedId))).write(
@@ -148,6 +148,45 @@ final class FeedStore {
       );
     }
   });
+
+  /// **Trust the new key** (D16): the key the feed names now, its newest
+  /// pending one, becomes trusted; the old trusted key and any other
+  /// pending ones are retired. Its items signed with it become verified.
+  Future<void> trustNewKey(int feedId) => _db.transaction(() async {
+    final pending =
+        await (_db.select(_db.feedKeys)
+              ..where(
+                (k) =>
+                    k.feedId.equals(feedId) &
+                    k.status.equalsValue(KeyStatus.pending),
+              )
+              ..orderBy([(k) => OrderingTerm.desc(k.lastSeenAt)]))
+            .get();
+    if (pending.isEmpty) return;
+    await (_db.update(_db.feedKeys)..where(
+          (k) => k.feedId.equals(feedId) & k.id.equals(pending.first.id).not(),
+        ))
+        .write(const FeedKeysCompanion(status: Value(KeyStatus.retired)));
+    await (_db.update(_db.feedKeys)
+          ..where((k) => k.id.equals(pending.first.id)))
+        .write(const FeedKeysCompanion(status: Value(KeyStatus.trusted)));
+  });
+
+  /// A feed's trusted key and the newest pending one, for asking the person
+  /// before trusting it (D16).
+  Future<({String? trusted, String? pending})> keysOf(int feedId) async {
+    final keys =
+        await (_db.select(_db.feedKeys)
+              ..where((k) => k.feedId.equals(feedId))
+              ..orderBy([(k) => OrderingTerm.desc(k.lastSeenAt)]))
+            .get();
+    String? first(KeyStatus status) =>
+        keys.where((k) => k.status == status).firstOrNull?.key;
+    return (
+      trusted: first(KeyStatus.trusted),
+      pending: first(KeyStatus.pending),
+    );
+  }
 
   Stream<FeedSort> watchSort() =>
       (_db.select(

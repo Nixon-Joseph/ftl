@@ -38,9 +38,13 @@ void main() {
             '"size_in_bytes":2500000},'
             '{"url":"javascript:alert(1)","mime_type":"text/html"},'
             '{"url":"https://x/b.png"},'
-            '{"url":"https://x/c.png","mime_type":"image/png","title":"C"}]',
+            '{"url":"https://x/c.png","mime_type":"image/png","title":"C",'
+            '"duration_in_seconds":3723.4,"data_uri":"data:image/png;base64,AA=="}]',
       ).attachments;
-      expect([for (final a in list) a.displayName], ['a.pdf', 'C']);
+      // The unsigned title never stands in for the signed address (F7).
+      expect([for (final a in list) a.fileName], ['a.pdf', 'c.png']);
+      expect(list.first.unsignedDetails, isEmpty);
+      expect(list.last.unsignedDetails, '“C” · 1:02:03');
       expect(list.first.sizeInBytes, 2500000);
       expect(list.last.isImage, isTrue);
     });
@@ -62,6 +66,8 @@ void main() {
       expect(formatBytes(999), '999 bytes');
       expect(formatBytes(48213), '48 KB');
       expect(formatBytes(2500000), '2.5 MB');
+      expect(formatDuration(65), '1:05');
+      expect(formatDuration(3723), '1:02:03');
     });
   });
 }

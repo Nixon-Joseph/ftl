@@ -3,7 +3,10 @@ import 'dart:convert';
 import '../../data/database.dart';
 
 /// An item's attachment, as published (F8). Only `url`, `mime_type`,
-/// `size_in_bytes` and `alt_text` are covered by the signature.
+/// `size_in_bytes` and `alt_text` are covered by the signature (F7).
+///
+/// `data_uri` is never read: it isn't signed, so its picture can't be shown
+/// as part of the post ([[Ansybl Notes]]).
 final class Attachment {
   const Attachment({
     required this.url,
@@ -13,6 +16,7 @@ final class Attachment {
     this.width,
     this.height,
     this.altText,
+    this.durationInSeconds,
   });
 
   final Uri url;
@@ -25,18 +29,32 @@ final class Attachment {
   final int? height;
   final String? altText;
 
+  /// Not covered by the signature.
+  final num? durationInSeconds;
+
   bool get isImage => mimeType.startsWith('image/');
 
-  /// The title, else the file name from the address, else the host.
-  String get displayName {
-    final t = title?.trim() ?? '';
-    if (t.isNotEmpty) return t;
-    final last = url.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
-    return last ?? url.host;
-  }
+  /// The file name from the (signed) address, else its host. The
+  /// publisher's [title] isn't signed, so it never stands in for this.
+  String get fileName =>
+      url.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? url.host;
+
+  /// What the signature doesn't cover, for showing as such: the title and
+  /// the duration. Empty when the attachment has neither.
+  String get unsignedDetails => [
+    if (title?.trim() case final t? when t.isNotEmpty) '“$t”',
+    if (durationInSeconds case final d? when d > 0) formatDuration(d),
+  ].join(' · ');
 }
 
-/// An item's counts and their links. None of it is signed (F7).
+/// 1:05, 1:02:03.
+String formatDuration(num seconds) {
+  final total = seconds.round();
+  final h = total ~/ 3600, m = total % 3600 ~/ 60, s = total % 60;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
+}
+
 final class Interactions {
   const Interactions({
     required this.replies,
@@ -77,6 +95,9 @@ extension ItemDetails on Item {
                 ? a['size_in_bytes'] as int
                 : null,
             altText: a['alt_text'] is String ? a['alt_text'] as String : null,
+            durationInSeconds: a['duration_in_seconds'] is num
+                ? a['duration_in_seconds'] as num
+                : null,
           ),
   ];
 

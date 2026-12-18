@@ -11,6 +11,7 @@ import '../common/time_ago.dart';
 import 'item_details.dart';
 import '../../trust/labels.dart';
 import '../common/label_views.dart';
+import '../common/trust_key.dart';
 
 /// One item: title, author, dates, body, attachments, tags, what it replies
 /// to and its counts (F8). Fields the signature doesn't cover say so (F7).
@@ -219,6 +220,29 @@ class _ItemBody extends ConsumerWidget {
             const SizedBox(height: 12),
             LabelBanner(label, checkProblem: item.checkProblem),
           ],
+          // Signed by the feed's new key, awaiting the person's say (D16).
+          if (label == ItemLabel.unknownKey &&
+              (ref.watch(trustedKeysProvider).value?.signedByPendingKey(item) ??
+                  false)) ...[
+            const SizedBox(height: 8),
+            Text(
+              "It's signed by this feed's new key: the feed's key has "
+              'changed since you followed it.',
+              style: text.bodySmall,
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                onPressed: () => confirmTrustNewKey(
+                  context,
+                  ref,
+                  feedId: entry.feed.id,
+                  feedTitle: entry.feedTitle,
+                ),
+                child: const Text('Trust the new key'),
+              ),
+            ),
+          ],
           const Divider(height: 32),
           ItemContent(item: item),
           // Image attachments show inline, sized from width and height (F8).
@@ -227,7 +251,8 @@ class _ItemBody extends ConsumerWidget {
             Center(
               child: RemoteImage(
                 url: a.url,
-                alt: a.altText ?? a.title,
+                // Only alt_text is signed; the title never stands in.
+                alt: a.altText,
                 width: a.width,
                 height: a.height,
               ),
@@ -243,11 +268,15 @@ class _ItemBody extends ConsumerWidget {
             for (final a in files)
               _LinkTile(
                 icon: Icons.attach_file,
-                title: a.displayName,
+                title: a.fileName,
                 subtitle: [
-                  a.mimeType,
-                  if (a.sizeInBytes != null) formatBytes(a.sizeInBytes!),
-                ].join(' · '),
+                  [
+                    a.mimeType,
+                    if (a.sizeInBytes != null) formatBytes(a.sizeInBytes!),
+                  ].join(' · '),
+                  if (a.unsignedDetails.isNotEmpty)
+                    '${a.unsignedDetails} · not covered by the signature',
+                ].join('\n'),
                 uri: a.url,
               ),
           ],

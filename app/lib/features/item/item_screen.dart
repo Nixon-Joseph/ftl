@@ -12,28 +12,106 @@ import 'item_details.dart';
 
 /// One item: title, author, dates, body, attachments, tags, what it replies
 /// to and its counts (F8). Fields the signature doesn't cover say so (F7).
-class ItemScreen extends ConsumerWidget {
+class ItemScreen extends ConsumerStatefulWidget {
   const ItemScreen({super.key, required this.id});
 
   final int id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final entry = ref.watch(itemProvider(id));
-    final url = webUri(entry.value?.item.url);
+  ConsumerState<ItemScreen> createState() => _ItemScreenState();
+}
+
+class _ItemScreenState extends ConsumerState<ItemScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Opening an item marks it read (F9).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => ref.read(itemStoreProvider).setRead(widget.id, read: true),
+    );
+  }
+
+  Future<void> _toggleStar(ItemEntry e) async {
+    final store = ref.read(itemStoreProvider);
+    final starring = !e.item.starred;
+    if (!starring && !e.feed.followed) {
+      // Kept only for its star (D14): unstarring removes it.
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Unstar and remove?'),
+          content: Text(
+            "You no longer follow ${e.feedTitle}, so this item was kept only "
+            'because it was starred. Unstarring removes it from this phone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      Navigator.of(context).pop();
+    }
+    await store.setStarred(widget.id, starred: starring);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = ref.watch(itemProvider(widget.id));
+    final e = entry.value;
+    final url = webUri(e?.item.url);
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          entry.value?.feedTitle ?? '',
+          e?.feedTitle ?? '',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (e != null)
+            IconButton(
+              isSelected: e.item.starred,
+              icon: const Icon(Icons.star_border),
+              selectedIcon: const Icon(Icons.star),
+              tooltip: e.item.starred ? 'Unstar' : 'Star',
+              onPressed: () => _toggleStar(e),
+            ),
+          if (e != null && url != null)
+            IconButton(
+              icon: const Icon(Icons.share_outlined),
+              tooltip: 'Share',
+              onPressed: () {
+                final title = e.item.title?.trim() ?? '';
+                ref.read(sharerProvider)(
+                  title.isEmpty ? '$url' : '$title\n$url',
+                  title.isEmpty ? null : title,
+                );
+              },
+            ),
           if (url != null)
             IconButton(
               icon: const Icon(Icons.open_in_browser),
               tooltip: 'Open in browser',
               onPressed: () => confirmAndOpen(context, ref, url),
+            ),
+          if (e != null)
+            PopupMenuButton<void>(
+              tooltip: 'More',
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  onTap: () => ref
+                      .read(itemStoreProvider)
+                      .setRead(widget.id, read: !e.item.read),
+                  child: Text(e.item.read ? 'Mark as unread' : 'Mark as read'),
+                ),
+              ],
             ),
         ],
       ),

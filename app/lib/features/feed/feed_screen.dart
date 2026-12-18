@@ -45,7 +45,10 @@ class FeedScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: const [UnreadOnlyButton()],
+        actions: [
+          MarkAllReadButton(feedId: feedId),
+          const UnreadOnlyButton(),
+        ],
       ),
       body: ItemList(
         items: items,

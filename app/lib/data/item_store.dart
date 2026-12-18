@@ -28,9 +28,14 @@ final class ItemStore {
   static const _unreadOnlyKey = 'items.unreadOnly';
 
   /// Items newest first: of the feed [feedId], or of every followed feed
-  /// when it's null (the **All** timeline, D13). Items removed by their
-  /// publisher (Phase 6) are left out.
-  Stream<List<ItemEntry>> watchItems({int? feedId, bool unreadOnly = false}) {
+  /// when it's null (the **All** timeline, D13). With [starredOnly], every
+  /// starred item, of followed feeds or not (the **Starred** tab, F9, D14).
+  /// Items removed by their publisher (Phase 6) are left out.
+  Stream<List<ItemEntry>> watchItems({
+    int? feedId,
+    bool unreadOnly = false,
+    bool starredOnly = false,
+  }) {
     final date = coalesce([_db.items.published, _db.items.firstSeenAt]);
     final query = _db.select(_db.items).join([
       innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
@@ -38,7 +43,9 @@ final class ItemStore {
     query
       ..where(
         _db.items.removedByPublisher.equals(false) &
-            (feedId == null
+            (starredOnly
+                ? _db.items.starred.equals(true)
+                : feedId == null
                 ? _db.feeds.followed.equals(true)
                 : _db.items.feedId.equals(feedId)) &
             (unreadOnly ? _db.items.read.equals(false) : const Constant(true)),
@@ -69,6 +76,64 @@ final class ItemStore {
             ),
     );
   }
+
+  /// Marks one item read or unread (F9).
+  Future<void> setRead(int id, {required bool read}) => (_db.update(
+    _db.items,
+  )..where((i) => i.id.equals(id))).write(ItemsCompanion(read: Value(read)));
+
+  /// Marks every unread item read: of the feed [feedId], or of every
+  /// followed feed (All). Returns the items it changed, for Undo.
+  Future<List<int>> markAllRead({int? feedId}) => _db.transaction(() async {
+    final query =
+        _db.select(_db.items).join([
+          innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
+        ])..where(
+          _db.items.read.equals(false) &
+              _db.items.removedByPublisher.equals(false) &
+              (feedId == null
+                  ? _db.feeds.followed.equals(true)
+                  : _db.items.feedId.equals(feedId)),
+        );
+    final ids = [
+      for (final row in await query.get()) row.readTable(_db.items).id,
+    ];
+    await (_db.update(_db.items)..where((i) => i.id.isIn(ids))).write(
+      const ItemsCompanion(read: Value(true)),
+    );
+    return ids;
+  });
+
+  /// Marks [ids] unread again: Undo for [markAllRead].
+  Future<void> markUnread(List<int> ids) =>
+      (_db.update(_db.items)..where((i) => i.id.isIn(ids))).write(
+        const ItemsCompanion(read: Value(false)),
+      );
+
+  /// Stars or unstars an item (F9). Unstarring the last starred item of a
+  /// feed no longer followed removes it, and the feed with it (D14): they
+  /// were kept only for the star.
+  Future<void> setStarred(int id, {required bool starred}) => _db.transaction(
+    () async {
+      await (_db.update(_db.items)..where((i) => i.id.equals(id))).write(
+        ItemsCompanion(starred: Value(starred)),
+      );
+      if (starred) return;
+      final row = await (_db.select(_db.items).join([
+        innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
+      ])..where(_db.items.id.equals(id))).getSingleOrNull();
+      if (row == null) return;
+      final feed = row.readTable(_db.feeds);
+      if (feed.followed) return;
+      await (_db.delete(_db.items)..where((i) => i.id.equals(id))).go();
+      final left = await (_db.select(
+        _db.items,
+      )..where((i) => i.feedId.equals(feed.id))).get();
+      if (left.isEmpty) {
+        await (_db.delete(_db.feeds)..where((f) => f.id.equals(feed.id))).go();
+      }
+    },
+  );
 
   /// One feed, kept up to date; null once it's gone.
   Stream<Feed?> watchFeed(int feedId) => (_db.select(

@@ -38,7 +38,7 @@ class AllScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('All'),
-        actions: const [UnreadOnlyButton()],
+        actions: const [MarkAllReadButton(), UnreadOnlyButton()],
       ),
       body: ItemList(
         items: items,

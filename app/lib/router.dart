@@ -9,11 +9,13 @@ import 'features/feeds/feeds_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/item/item_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/starred/starred_screen.dart';
 
 /// Route paths, in one place.
 abstract final class Routes {
   static const feeds = '/';
   static const all = '/all';
+  static const starred = '/starred';
   static const about = '/about';
   static const settings = '/settings';
   static const add = '/add';
@@ -86,6 +88,14 @@ GoRouter createRouter() {
               GoRoute(
                 path: Routes.all,
                 builder: (context, state) => const AllScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.starred,
+                builder: (context, state) => const StarredScreen(),
               ),
             ],
           ),

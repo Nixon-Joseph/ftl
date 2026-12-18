@@ -1,7 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The home screen's tabs: the feed list and the **All** timeline (F2, F8).
+/// The home screen's tabs: the feed list, the **All** timeline and
+/// **Starred** (F2, F8, F9).
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.shell});
 
@@ -36,6 +37,11 @@ class HomeShell extends StatelessWidget {
                 icon: Icon(Icons.view_agenda_outlined),
                 selectedIcon: Icon(Icons.view_agenda),
                 label: 'All',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.star_border),
+                selectedIcon: Icon(Icons.star),
+                label: 'Starred',
               ),
             ],
           ),

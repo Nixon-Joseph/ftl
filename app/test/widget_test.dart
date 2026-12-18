@@ -55,6 +55,7 @@ class Harness {
   final web = FakeWeb();
   final shares = StreamController<String>.broadcast();
   final opened = <Uri>[];
+  final sharedOut = <(String, String?)>[];
   final imagesDir = Directory.systemTemp.createTempSync('ftl_widget_');
 
   Future<void> pump() async {
@@ -91,6 +92,9 @@ class Harness {
               client: web.client,
               userAgent: 'test',
             ),
+          ),
+          sharerProvider.overrideWithValue(
+            (text, subject) async => sharedOut.add((text, subject)),
           ),
           linkOpenerProvider.overrideWithValue((uri) async {
             opened.add(uri);
@@ -727,6 +731,135 @@ void main() {
       await h.settle();
       expect(h.web.requested, contains(Uri.parse(cat)));
       expect(find.textContaining('tap to load'), findsNothing);
+    });
+  });
+
+  group('on-phone actions (F9)', () {
+    Future<Harness> follow(WidgetTester tester) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('valid.ansybl');
+      await h.pump();
+      await h.addViaScreen(feedUrl);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      return h;
+    }
+
+    Future<Item> itemTitled(Harness h, String title) async =>
+        (await (h.db.select(
+          h.db.items,
+        )..where((i) => i.title.equals(title))).get()).single;
+
+    testWidgets('opening an item marks it read; it can be unread again', (
+      tester,
+    ) async {
+      final h = await follow(tester);
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.text('Third: Markdown with an image'));
+      await h.settle();
+      expect(
+        (await itemTitled(h, 'Third: Markdown with an image')).read,
+        isTrue,
+      );
+
+      await tester.tap(find.byTooltip('More'));
+      await h.settle();
+      await tester.tap(find.text('Mark as unread'));
+      await h.settle();
+      expect(
+        (await itemTitled(h, 'Third: Markdown with an image')).read,
+        isFalse,
+      );
+
+      await tester.pageBack();
+      await h.settle();
+      expect(find.bySemanticsLabel(RegExp(r'\bUnread\b')), findsNWidgets(3));
+      await h.finish();
+    });
+
+    testWidgets('Mark all as read, and Undo', (tester) async {
+      final h = await follow(tester);
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+
+      await tester.tap(find.byTooltip('Mark all as read'));
+      await h.settle();
+      expect(find.text('3 items marked as read'), findsOneWidget);
+      expect(
+        (await h.db.select(h.db.items).get()).where((i) => !i.read),
+        isEmpty,
+      );
+
+      await tester.tap(find.text('Undo'));
+      await h.settle();
+      expect(
+        (await h.db.select(h.db.items).get()).where((i) => !i.read),
+        hasLength(3),
+      );
+      await h.finish();
+    });
+
+    testWidgets('a star survives unfollowing; unstarring then removes it', (
+      tester,
+    ) async {
+      final h = await follow(tester);
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.text('Second, in HTML.'));
+      await h.settle();
+      await tester.tap(find.byTooltip('Star'));
+      await h.settle();
+      expect(find.byTooltip('Unstar'), findsOneWidget);
+      await tester.pageBack();
+      await h.settle();
+      await tester.pageBack();
+      await h.settle();
+
+      // Unfollow (D14): the starred item stays, in Starred.
+      await tester.longPress(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.text('Unfollow'));
+      await h.settle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Unfollow'));
+      await h.settle();
+      expect(find.text('No feeds yet'), findsOneWidget);
+
+      await tester.tap(tab('Starred'));
+      await h.settle();
+      expect(find.text('Second, in HTML.'), findsOneWidget);
+      expect(find.textContaining('FTL test feed ·'), findsOneWidget);
+
+      await tester.tap(find.text('Second, in HTML.'));
+      await h.settle();
+      await tester.tap(find.byTooltip('Unstar'));
+      await h.settle();
+      expect(find.text('Unstar and remove?'), findsOneWidget);
+      await tester.tap(find.text('Remove'));
+      await h.settle();
+
+      expect(find.widgetWithText(AppBar, 'Starred'), findsOneWidget);
+      expect(find.text('Second, in HTML.'), findsNothing);
+      expect(await h.db.select(h.db.items).get(), isEmpty);
+      expect(await h.db.select(h.db.feeds).get(), isEmpty);
+      await h.finish();
+    });
+
+    testWidgets('Share sends the title and address', (tester) async {
+      final h = await follow(tester);
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      await tester.tap(find.text('Third: Markdown with an image'));
+      await h.settle();
+      await tester.tap(find.byTooltip('Share'));
+      await h.settle();
+      expect(h.sharedOut, [
+        (
+          'Third: Markdown with an image\nhttps://fixtures.example/p/3',
+          'Third: Markdown with an image',
+        ),
+      ]);
+      await h.finish();
     });
   });
 

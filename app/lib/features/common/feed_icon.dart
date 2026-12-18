@@ -53,25 +53,28 @@ class FeedIcon extends ConsumerWidget {
         (mode == LoadImages.always ||
             (mode == LoadImages.whenTapped && cached == true));
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.25),
-      child: !load
-          ? letter
-          : Image(
-              image: ResizeImage(
-                FtlImage(url, ref.watch(imageStoreProvider)),
-                width: pixels,
-                height: pixels,
-                policy: ResizeImagePolicy.fit,
+    // Decorative: the feed's title is always beside it (TalkBack, F2).
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.25),
+        child: !load
+            ? letter
+            : Image(
+                image: ResizeImage(
+                  FtlImage(url, ref.watch(imageStoreProvider)),
+                  width: pixels,
+                  height: pixels,
+                  policy: ResizeImagePolicy.fit,
+                ),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => letter,
+                frameBuilder: (_, child, frame, sync) =>
+                    sync || frame != null ? child : letter,
               ),
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-              errorBuilder: (_, _, _) => letter,
-              frameBuilder: (_, child, frame, sync) =>
-                  sync || frame != null ? child : letter,
-            ),
+      ),
     );
   }
 }

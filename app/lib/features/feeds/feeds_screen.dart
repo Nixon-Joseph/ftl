@@ -6,6 +6,7 @@ import '../../data/feed_store.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../sync/refresher.dart';
+import '../common/refresh_message.dart';
 import '../add/messages.dart';
 import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
@@ -34,18 +35,11 @@ class _FeedsScreenState extends ConsumerState<FeedsScreen> {
     final refresher = await ref.read(refresherProvider.future);
     final results = await refresher.refreshAll(RefreshTrigger.pull);
     if (!mounted) return;
-    final failed = results.values.where((r) => r == RefreshResult.failed);
-    final message = switch (failed.length) {
-      0 => null,
-      final n when n == results.length =>
-        "Couldn't refresh: check your connection. Everything stored is "
-            'still here.',
-      1 => "1 feed couldn't be refreshed",
-      final n => "$n feeds couldn't be refreshed",
-    };
+    final message = refreshMessage(results.values);
     if (message != null) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

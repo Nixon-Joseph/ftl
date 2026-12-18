@@ -17,7 +17,16 @@ enum RefreshTrigger {
 }
 
 /// What refreshing one feed came to.
-enum RefreshResult { updated, notModified, notSupported, failed }
+enum RefreshResult {
+  updated,
+  notModified,
+  notSupported,
+  failed,
+
+  /// The phone couldn't reach anything: nothing was stored for the feed,
+  /// so being offline never counts as the feed failing (F10).
+  offline,
+}
 
 /// Decides which feeds to refresh and stores what comes back (F3).
 ///
@@ -59,26 +68,56 @@ final class Refresher {
   }
 
   /// Refreshes every due feed, [concurrency] at a time.
+  ///
+  /// When every feed fails to connect, the phone is taken to be offline:
+  /// each is [RefreshResult.offline] and nothing is stored (F10). When some
+  /// feeds answer, the others' connection failures are stored as failures.
   Future<Map<int, RefreshResult>> refreshAll(RefreshTrigger trigger) async {
     final due = (await _db.select(_db.feeds).get())
         .where((f) => isDue(f, trigger))
         .toList();
     final results = <int, RefreshResult>{};
+    final unreachable = <int, String>{};
     var next = 0;
     Future<void> worker() async {
       while (next < due.length) {
         final feed = due[next++];
-        results[feed.id] = await refresh(feed);
+        results[feed.id] = await _refresh(
+          feed,
+          onUnreachable: (message) => unreachable[feed.id] = message,
+        );
       }
     }
 
     await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
+    final online = results.values.any((r) => r != RefreshResult.offline);
+    if (online) {
+      for (final MapEntry(key: id, value: message) in unreachable.entries) {
+        await _writer.saveFailure(
+          feedId: id,
+          error: FetchError.network.name,
+          message: message,
+        );
+        results[id] = RefreshResult.failed;
+      }
+    }
     return results;
   }
 
-  /// Fetches one feed and stores the outcome. Never throws for a feed's
-  /// sake: a problem is stored as the feed's failure.
-  Future<RefreshResult> refresh(Feed feed) async {
+  /// Fetches one feed and stores the outcome. A connection failure is
+  /// [RefreshResult.offline] and stores nothing: with one feed there's no
+  /// telling a dead server from no connection, and the next refresh of
+  /// every feed sorts it out.
+  Future<RefreshResult> refresh(Feed feed) =>
+      _refresh(feed, onUnreachable: (_) {});
+
+  /// Fetches one feed and stores the outcome, except a connection failure,
+  /// which goes to [onUnreachable]. Never throws for a feed's sake: any
+  /// other problem is stored as the feed's failure.
+  Future<RefreshResult> _refresh(
+    Feed feed, {
+    required void Function(String message) onUnreachable,
+  }) async {
     try {
       final outcome = await _loader.load(
         Uri.parse(feed.url),
@@ -86,6 +125,10 @@ final class Refresher {
         lastModified: feed.lastModified,
       );
       switch (outcome) {
+        case LoadFailed(:final failure)
+            when failure.error == FetchError.network:
+          onUnreachable(failure.message);
+          return RefreshResult.offline;
         case LoadFailed(:final failure):
           await _writer.saveFailure(
             feedId: feed.id,

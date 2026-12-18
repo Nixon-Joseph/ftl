@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
 import '../../sync/refresher.dart';
+import '../common/refresh_message.dart';
 import '../common/item_list.dart';
 
 /// Every followed feed's items together, newest first (F8, D13).
@@ -17,22 +18,11 @@ class AllScreen extends ConsumerWidget {
     Future<void> refresh() async {
       final refresher = await ref.read(refresherProvider.future);
       final results = await refresher.refreshAll(RefreshTrigger.pull);
-      final failed = results.values
-          .where((r) => r == RefreshResult.failed)
-          .length;
-      if (failed == 0 || !context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            failed == results.length
-                ? "Couldn't refresh: check your connection. Everything "
-                      'stored is still here.'
-                : failed == 1
-                ? "1 feed couldn't be refreshed"
-                : "$failed feeds couldn't be refreshed",
-          ),
-        ),
-      );
+      final message = refreshMessage(results.values);
+      if (message == null || !context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
 
     return Scaffold(

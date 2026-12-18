@@ -421,6 +421,64 @@ void main() {
     },
   );
 
+  group('offline (F10)', () {
+    void noConnection() =>
+        w.respond = (_) async =>
+            throw http.ClientException('Failed host lookup');
+
+    test('when no feed can be reached, nothing is stored', () async {
+      w.serve(fixture('valid.ansybl'));
+      await w.refresher.refresh(await w.addFeed());
+      await w.addFeed('https://fixtures.example/2/feed.ansybl');
+      final before = await w.db.select(w.db.feeds).get();
+
+      noConnection();
+      final results = await w.refresher.refreshAll(RefreshTrigger.pull);
+      expect(results.values, everyElement(RefreshResult.offline));
+      expect(results, hasLength(2));
+      final after = await w.db.select(w.db.feeds).get();
+      expect(after.map((f) => f.failureCount), everyElement(0));
+      expect(after.map((f) => f.lastError), everyElement(isNull));
+      expect(after.map((f) => f.lastFetchAt), before.map((f) => f.lastFetchAt));
+    });
+
+    test('when some feeds answer, the unreachable ones fail', () async {
+      final doc = fixture('valid.ansybl');
+      w.respond = (request) async => request.url.path.contains('gone')
+          ? throw http.ClientException('Failed host lookup')
+          : http.Response.bytes(utf8.encode(doc), 200);
+      await w.addFeed();
+      final gone = await w.addFeed('https://fixtures.example/gone/feed.ansybl');
+
+      final results = await w.refresher.refreshAll(RefreshTrigger.pull);
+      expect(results[gone.id], RefreshResult.failed);
+      expect(
+        results.values.where((r) => r == RefreshResult.updated),
+        hasLength(1),
+      );
+      final stored = await w.feedRow(gone.id);
+      expect(stored.lastError, 'network');
+      expect(stored.failureCount, 1);
+    });
+
+    test(
+      'one feed that can\'t connect is offline, and stores nothing',
+      () async {
+        noConnection();
+        final feed = await w.addFeed();
+        expect(await w.refresher.refresh(feed), RefreshResult.offline);
+        expect((await w.feedRow()).failureCount, 0);
+      },
+    );
+
+    test('a timeout or server error is still the feed failing', () async {
+      w.respond = (_) async => http.Response('', 500);
+      await w.addFeed();
+      final results = await w.refresher.refreshAll(RefreshTrigger.pull);
+      expect(results.values.single, RefreshResult.failed);
+    });
+  });
+
   test('reading and checking runs in a background isolate', () async {
     final checked = await readAndCheckInIsolate(fixture('item-own-key.ansybl'));
     expect(checked.result, isA<FeedRead>());

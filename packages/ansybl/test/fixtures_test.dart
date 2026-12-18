@@ -10,8 +10,15 @@ import 'package:test/test.dart';
 
 void main() {
   final root = Directory('test/fixtures');
-  final versionDirs = root.listSync().whereType<Directory>().toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  // 1.1 fixtures are feed roots, not single documents: fixtures_1_1_test.dart
+  // runs them.
+  final versionDirs =
+      root
+          .listSync()
+          .whereType<Directory>()
+          .where((d) => !d.path.endsWith('1.1'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   test('fixture folders exist', () => expect(versionDirs, isNotEmpty));
 

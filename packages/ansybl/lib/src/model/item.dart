@@ -8,6 +8,7 @@ final class Item {
   const Item({
     required this.id,
     required this.raw,
+    this.guid,
     this.uuid,
     this.url,
     this.title,
@@ -31,7 +32,13 @@ final class Item {
   /// The item's identity: items are matched by it across refreshes (F4).
   final String id;
 
-  /// Not covered by the signature.
+  /// In a 1.1 feed, the item's place in the chain: what redactions name and
+  /// the index sorts by (ANSYBL-CORE §3.4). [id] stays its public
+  /// identifier. `null` in a 1.0 feed.
+  final String? guid;
+
+  /// Not covered by a 1.0 signature. In 1.1 every member is signed
+  /// (ANSYBL-CORE §7.2).
   final String? uuid;
   final String? url;
   final String? title;

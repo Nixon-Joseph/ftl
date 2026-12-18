@@ -1,0 +1,1506 @@
+{
+  "broken-chain": {
+    "description": "A correctly signed entry whose prev isn't the entry before it",
+    "steps": [
+      {
+        "root": "broken-chain/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "chain"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/chunk/000001.ansybl:4: prev does not chain to the entry before it"
+          ]
+        }
+      }
+    ]
+  },
+  "changed-entry": {
+    "description": "The last entry's text changed after signing (D10)",
+    "steps": [
+      {
+        "root": "changed-entry/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "signature",
+          "tip"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "mismatch"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/chunk/000001.ansybl:4: signature does not verify",
+            "posts/head.ansybl: open_bytes is 1517, chunk is 1501",
+            "posts/head.ansybl: tip is not the hash of the last entry"
+          ]
+        }
+      }
+    ]
+  },
+  "dropped-entry": {
+    "description": "An entry removed from a sealed chunk: the chain and the seal show it",
+    "steps": [
+      {
+        "root": "dropped-entry/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "chain",
+          "counts",
+          "seal"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/chunk/000000.ansybl:3: prev does not chain to the entry before it",
+            "posts/chunk/000000.ansybl:4: seal count is 3, expected 2",
+            "posts/chunk/000000.ansybl:4: seal bytes is 1849, expected 1284",
+            "posts/index.ansybl: chunk 0 count differs from its seal",
+            "posts/index.ansybl: chunk 0 bytes differs from its seal",
+            "posts/head.ansybl: total_count is 6, feed has 5"
+          ]
+        }
+      }
+    ]
+  },
+  "grows-in-open-chunk": {
+    "description": "A new entry appended to the open chunk between two polls",
+    "steps": [
+      {
+        "root": "grows-in-open-chunk/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "grows-in-open-chunk/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "grows-past-a-seal": {
+    "description": "Between two polls the open chunk is sealed and a new one opened",
+    "steps": [
+      {
+        "root": "grows-past-a-seal/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "grows-past-a-seal/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "hard-redaction": {
+    "description": "A post removed by a chunk rewrite, with its signed rewrite record: shown as removed, never as tampering",
+    "steps": [
+      {
+        "root": "hard-redaction/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "hard-redaction/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "redacted",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "hard-redaction-no-record": {
+    "description": "The same rewrite without a rewrite record: a reader that held the old chain must call it an integrity failure",
+    "steps": [
+      {
+        "root": "hard-redaction-no-record/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "hard-redaction-no-record/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "rewrite"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "redacted",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "list-changed": {
+    "description": "A list changed after signing: it must not be used",
+    "list": "feed-lists/list-changed.ansybl",
+    "keys": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/keys.ansybl",
+    "problems": [
+      "signature"
+    ],
+    "unlisted": true,
+    "sources": [
+      "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "b3:c82459170a09030ae1d302f3c68b08497b081f97f70f4a67c1fbe671b2a9589a",
+      "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062"
+    ],
+    "sourceChecks": [],
+    "reference": {
+      "ok": false,
+      "errors": [
+        "signature does not verify"
+      ]
+    }
+  },
+  "list-duplicate-source": {
+    "description": "A list naming the same fingerprint twice (ANSYBL-LIST §2.1)",
+    "list": "feed-lists/list-duplicate-source.ansybl",
+    "keys": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/keys.ansybl",
+    "problems": [
+      "structure"
+    ],
+    "unlisted": true,
+    "sources": [
+      "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "b3:c82459170a09030ae1d302f3c68b08497b081f97f70f4a67c1fbe671b2a9589a",
+      "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062"
+    ],
+    "sourceChecks": [],
+    "reference": {
+      "ok": false,
+      "errors": [
+        "sources[3]: fingerprint listed twice"
+      ]
+    }
+  },
+  "list-not-publishers": {
+    "description": "A list claiming another identity's fingerprint, signed by the example key",
+    "list": "feed-lists/list-not-publishers.ansybl",
+    "keys": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/keys.ansybl",
+    "problems": [
+      "fingerprint"
+    ],
+    "unlisted": true,
+    "sources": [
+      "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "b3:c82459170a09030ae1d302f3c68b08497b081f97f70f4a67c1fbe671b2a9589a",
+      "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062"
+    ],
+    "sourceChecks": [],
+    "reference": {
+      "ok": false,
+      "errors": [
+        "fingerprint is not the publisher's",
+        "publisher does not end with the fingerprint hex"
+      ]
+    }
+  },
+  "list-source-root-mismatch": {
+    "description": "A source whose feed_root doesn't end with its fingerprint: skipped",
+    "list": "feed-lists/list-source-root-mismatch.ansybl",
+    "keys": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/keys.ansybl",
+    "problems": [
+      "fingerprint"
+    ],
+    "unlisted": true,
+    "sources": [
+      "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062"
+    ],
+    "sourceChecks": [],
+    "reference": {
+      "ok": false,
+      "errors": [
+        "sources[1]: feed_root does not end with its fingerprint hex"
+      ]
+    }
+  },
+  "list-spec-unlisted": {
+    "description": "The spec's unlisted list: one reader's timeline (ANSYBL-LIST §3.2)",
+    "list": "spec/unlisted-list.ansybl",
+    "keys": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/keys.ansybl",
+    "problems": [],
+    "unlisted": true,
+    "sources": [
+      "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "b3:c82459170a09030ae1d302f3c68b08497b081f97f70f4a67c1fbe671b2a9589a",
+      "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062"
+    ],
+    "sourceChecks": [
+      {
+        "fingerprint": "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "root": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "matches": true
+      },
+      {
+        "fingerprint": "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+        "root": "wrong-fingerprint/57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+        "url": "https://other.example/feeds/57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+        "matches": false
+      }
+    ],
+    "reference": {
+      "ok": true,
+      "errors": []
+    }
+  },
+  "malformed-base64": {
+    "description": "An entry signature without its = padding: malformed, not changed (CORE §3.1)",
+    "steps": [
+      {
+        "root": "malformed-base64/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "malformed"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "malformed"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/chunk/000001.ansybl:4: schema: /signature must match pattern \"^ed25519:[A-Za-z0-9+/]{85}[AQgw]==$\"",
+            "posts/chunk/000001.ansybl:4: schema: / must match \"else\" schema",
+            "posts/chunk/000001.ansybl:4: malformed signature or key"
+          ]
+        }
+      }
+    ]
+  },
+  "move": {
+    "description": "The feed moves to a new host with the same key: FTL follows (CORE §9)",
+    "steps": [
+      {
+        "root": "move/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01M1EDEAG0A7Q93KPQ8DZH07D3",
+            "kind": "moved",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": {
+          "kind": "move",
+          "to": "https://new.example/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/feed.ansybl",
+          "follow": true
+        },
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "move/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://new.example/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01M1EDEAG0A7Q93KPQ8DZH07D3",
+            "kind": "moved",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "move-to-stranger": {
+    "description": "A move to another identity's feed that the key bundle doesn't name: not followed (CORE §9)",
+    "steps": [
+      {
+        "root": "move-to-stranger/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01M1EDEAG0TMYDWE96VJ5MGCCF",
+            "kind": "moved",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": {
+          "kind": "rotation",
+          "to": "https://example.com/feeds/7792aed64a65ed3206fe1f945568ae79c9e8c26b497b45b3ee7590165f9dede9/feed.ansybl",
+          "follow": false
+        },
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "move-to-stranger/2/7792aed64a65ed3206fe1f945568ae79c9e8c26b497b45b3ee7590165f9dede9",
+        "url": "https://example.com/feeds/7792aed64a65ed3206fe1f945568ae79c9e8c26b497b45b3ee7590165f9dede9",
+        "problems": [],
+        "stale": false,
+        "entries": [],
+        "items": [],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "rollback-seq": {
+    "description": "The head goes back to an earlier chunk: seq and total_count go down (CHUNK §4)",
+    "steps": [
+      {
+        "root": "rollback-seq/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "rollback-seq/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "regression"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "rollback-total": {
+    "description": "Same chunk, fewer entries than before: total_count goes down (CHUNK §4)",
+    "steps": [
+      {
+        "root": "rollback-total/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "rollback-total/2/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "regression"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "rotation": {
+    "description": "The publisher rotates to a new identity key: FTL follows and says so (PM §2.6)",
+    "steps": [
+      {
+        "root": "rotation/1/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01M1EDEAG009DGRBMPA25NDFNH",
+            "kind": "moved",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": {
+          "kind": "rotation",
+          "to": "https://example.com/feeds/b4c8b8e5c8cabc0f976b506519b039ac247f8d2742cbdec94db2eebc1d96bf19/feed.ansybl",
+          "follow": true
+        },
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      },
+      {
+        "root": "rotation/2/b4c8b8e5c8cabc0f976b506519b039ac247f8d2742cbdec94db2eebc1d96bf19",
+        "url": "https://example.com/feeds/b4c8b8e5c8cabc0f976b506519b039ac247f8d2742cbdec94db2eebc1d96bf19",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01M1EDEAG0G8BDDD81SF6HWE1F",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/new-key"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "spec": {
+    "description": "The spec's example feed, copied from examples/1.1/ unchanged",
+    "copiedFrom": "examples/1.1 at deshittify e14d6d7",
+    "steps": [
+      {
+        "root": "spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    ]
+  },
+  "stale-open-chunk": {
+    "description": "The open chunk served is shorter than the head says and every line verifies: a stale cache, not a failure (CHUNK §8.1)",
+    "differsFromReference": "The reference checker checks a publisher's files, which must agree; a reader must treat a short open chunk as a stale cache (CHUNK §8.1)",
+    "steps": [
+      {
+        "root": "stale-open-chunk/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": true,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/head.ansybl: open_bytes is 1517, chunk is 1044",
+            "posts/head.ansybl: open_count is 3, chunk has 2",
+            "posts/head.ansybl: total_count is 6, feed has 5",
+            "posts/head.ansybl: tip is not the hash of the last entry"
+          ]
+        }
+      }
+    ]
+  },
+  "tip-mismatch": {
+    "description": "A signed head whose tip isn't the hash of the last entry (CHUNK §6)",
+    "steps": [
+      {
+        "root": "tip-mismatch/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [
+          "tip"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/head.ansybl: tip is not the hash of the last entry"
+          ]
+        }
+      }
+    ]
+  },
+  "unknown-entry-type": {
+    "description": "An entry of a type FTL does not know: its signature and chain are checked, then it is skipped (CORE §6.1)",
+    "differsFromReference": "The reference checker checks publishers, who must not use unspecified types; a reader must skip them (CORE §6.1)",
+    "steps": [
+      {
+        "root": "unknown-entry-type/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "url": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+        "problems": [],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01M1EDEAG0EBQRTCKMYDHP4T69",
+            "kind": "unknown",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "posts/chunk/000001.ansybl:5: schema: / must have required property 'target'",
+            "posts/chunk/000001.ansybl:5: schema: / must NOT have additional properties",
+            "posts/chunk/000001.ansybl:5: schema: /type must be equal to constant",
+            "posts/chunk/000001.ansybl:5: schema: / must NOT have additional properties",
+            "posts/chunk/000001.ansybl:5: schema: /type must be equal to constant",
+            "posts/chunk/000001.ansybl:5: schema: / must have required property 'moved_to'",
+            "posts/chunk/000001.ansybl:5: schema: / must NOT have additional properties",
+            "posts/chunk/000001.ansybl:5: schema: /type must be equal to constant",
+            "posts/chunk/000001.ansybl:5: schema: / must match exactly one schema in oneOf",
+            "posts/chunk/000001.ansybl:5: schema: / must match \"then\" schema",
+            "posts/chunk/000001.ansybl:5: type poll does not belong in posts"
+          ]
+        }
+      }
+    ]
+  },
+  "wrong-fingerprint": {
+    "description": "The example served at a feed root named for another identity's fingerprint (CORE §5)",
+    "steps": [
+      {
+        "root": "wrong-fingerprint/57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+        "url": "https://example.com/feeds/57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+        "problems": [
+          "fingerprint"
+        ],
+        "stale": false,
+        "entries": [
+          {
+            "guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZ959JJ0WJFVGTBM0NE9NCB0",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTFRG00HBZBG8QM7NEWESF7",
+            "kind": "item",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZTG1MZ0R7N56MVNXYQBM5VQ",
+            "kind": "redaction",
+            "status": "valid"
+          },
+          {
+            "guid": "01KZZVDN80VQSDWRV2CCJD90EG",
+            "kind": "item",
+            "status": "valid"
+          }
+        ],
+        "items": [
+          "https://example.com/posts/hello",
+          "https://example.com/posts/chunks",
+          "https://example.com/posts/photo",
+          "https://example.com/posts/reply"
+        ],
+        "move": null,
+        "reference": {
+          "ok": false,
+          "errors": [
+            "feed root: directory name is not the fingerprint hex"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -45,6 +45,23 @@ void main() {
     await h.finish();
   });
 
+  testWidgets("the app follows the phone's light or dark setting (F13)", (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final h = Harness(tester);
+    await h.pump();
+
+    final context = tester.element(find.text('No feeds yet'));
+    expect(Theme.of(context).brightness, Brightness.dark);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await h.settle();
+    expect(Theme.of(context).brightness, Brightness.light);
+    await h.finish();
+  });
+
   group('Add feed (F1)', () {
     testWidgets('preview, then Follow: stored only on Follow, then listed', (
       tester,

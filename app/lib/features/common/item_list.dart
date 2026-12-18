@@ -73,9 +73,13 @@ class ItemList extends ConsumerWidget {
     this.onRefresh,
     required this.empty,
     this.showFeed = false,
+    this.footer,
   });
 
   final AsyncValue<List<ItemEntry>> items;
+
+  /// Shown after the last item, such as **Load older** (F5).
+  final Widget? footer;
 
   /// Pull to refresh; none for lists that don't fetch (Starred).
   final Future<void> Function()? onRefresh;
@@ -90,6 +94,7 @@ class ItemList extends ConsumerWidget {
       AsyncData(value: final list) when list.isEmpty => ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          ?footer,
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
             child: Text(
@@ -102,8 +107,10 @@ class ItemList extends ConsumerWidget {
       ),
       AsyncData(value: final list) => ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: list.length,
-        itemBuilder: (_, i) => ItemTile(entry: list[i], showFeed: showFeed),
+        itemCount: list.length + (footer == null ? 0 : 1),
+        itemBuilder: (_, i) => i == list.length
+            ? footer!
+            : ItemTile(entry: list[i], showFeed: showFeed),
       ),
       AsyncError(:final error) => ListView(
         children: [

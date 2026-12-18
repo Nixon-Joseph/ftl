@@ -62,6 +62,7 @@ const userAgent = 'FTL (+https://github.com/Nixon-Joseph/ftl)';
 final feedLoaderProvider = Provider<FeedLoader>(
   (ref) => FeedLoader(
     FeedClient(client: ref.watch(httpClientProvider), userAgent: userAgent),
+    clock: ref.watch(clockProvider),
   ),
 );
 
@@ -106,6 +107,17 @@ final unreadOnlyProvider = StreamProvider<bool>(
 );
 
 /// One feed, by id.
+/// The chunk **Load older** reads next for a 1.1 feed; null when there's
+/// none (F5).
+final olderChunkProvider = StreamProvider.family<int?, int>(
+  (ref, feedId) => ref.watch(itemStoreProvider).watchOlderChunk(feedId),
+);
+
+/// A 1.1 feed's state from its last refresh; null for a 1.0 feed.
+final syncStateProvider = StreamProvider.family<SyncState?, int>(
+  (ref, feedId) => ref.watch(feedStoreProvider).watchSyncState(feedId),
+);
+
 final feedProvider = StreamProvider.family<Feed?, int>(
   (ref, feedId) => ref.watch(itemStoreProvider).watchFeed(feedId),
 );

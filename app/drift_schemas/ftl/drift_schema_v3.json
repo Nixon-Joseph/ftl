@@ -883,6 +883,16 @@
             "dsl_features": []
           },
           {
+            "name": "notice",
+            "getter_name": "notice",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "updated_at",
             "getter_name": "updatedAt",
             "moor_type": "dateTime",
@@ -1005,7 +1015,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"sync_states\" (\"feed_id\" INTEGER NOT NULL REFERENCES feeds (id) ON DELETE CASCADE, \"state_json\" TEXT NOT NULL, \"problems_json\" TEXT NOT NULL DEFAULT '[]', \"moved_to\" TEXT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"feed_id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"sync_states\" (\"feed_id\" INTEGER NOT NULL REFERENCES feeds (id) ON DELETE CASCADE, \"state_json\" TEXT NOT NULL, \"problems_json\" TEXT NOT NULL DEFAULT '[]', \"moved_to\" TEXT NULL, \"notice\" TEXT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"feed_id\"));"
         }
       ]
     },

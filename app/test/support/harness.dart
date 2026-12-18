@@ -68,6 +68,9 @@ class Harness {
   final sharedOut = <(String, String?)>[];
   final imagesDir = Directory.systemTemp.createTempSync('ftl_widget_');
 
+  /// Entries a first fetch of a 1.1 feed reads (FeedLoader.history11).
+  int history11 = 100;
+
   Future<void> pump() async {
     addTearDown(() => imagesDir.delete(recursive: true));
     addTearDown(db.close);
@@ -96,6 +99,7 @@ class Harness {
               run11: runHere11(
                 FeedClient(client: web.client, userAgent: 'test'),
               ),
+              history11: history11,
             ),
           ),
           sharedTextProvider.overrideWithValue(shares.stream),

@@ -12,22 +12,52 @@ final class FeedLoader {
     this._client, {
     Future<Checked> Function(String body)? readAndCheck,
     Run11? run11,
-  }) : _readAndCheck = readAndCheck ?? readAndCheckInIsolate,
+    this.history11 = 100,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _readAndCheck = readAndCheck ?? readAndCheckInIsolate,
        _run11 = run11 ?? runInIsolate11(_client.userAgent);
 
   final FeedClient _client;
   final Future<Checked> Function(String body) _readAndCheck;
   final Run11 _run11;
 
+  /// The time 1.1 reads go by: when the manifest is due again (daily).
+  final DateTime Function() _clock;
+
+  /// How many entries a first fetch of a 1.1 feed reads, at least: whole
+  /// chunks, newest first (CHUNK §10.1). Older ones wait for Load older.
+  final int history11;
+
   /// Reads a 1.1 feed for the first time: [address] is its feed root or
   /// manifest (F1, ANSYBL-CHUNK §10.1).
-  Future<Sync11> follow11(Uri address) =>
-      _run11((reader) => reader.follow(address));
+  Future<Sync11> follow11(Uri address) {
+    final now = _clock();
+    return _run11(
+      (reader) => reader.follow(address, history: history11, now: now),
+    );
+  }
+
+  /// Checks the move a followed 1.1 feed announces, and reads the new feed
+  /// root when it's to be followed (CORE §9).
+  Future<MoveChecked?> checkMove11(FeedSync11 held) {
+    final now = _clock();
+    return _run11(
+      (reader) => reader.checkMove(held, history: history11, now: now),
+    );
+  }
+
+  /// Reads the sealed chunk [seq] of a followed 1.1 feed: **Load older**
+  /// (F5).
+  Future<Sync11> loadOlder11(FeedSync11 held, int seq) =>
+      _run11((reader) => reader.loadOlder(held, seq));
 
   /// Polls a followed 1.1 feed: one small request when nothing changed
   /// (F5, ANSYBL-CHUNK §10.2).
-  Future<Sync11> poll11(FeedSync11 held) =>
-      _run11((reader) => reader.poll(held));
+  Future<Sync11> poll11(FeedSync11 held) {
+    final now = _clock();
+    return _run11((reader) => reader.poll(held, now: now));
+  }
 
   Future<LoadOutcome> load(
     Uri url, {
@@ -80,15 +110,13 @@ final class FeedLoader {
 }
 
 /// Runs a task with a [FeedReader11]: where, decides the caller.
-typedef Run11 = Future<Sync11> Function(
-  Future<Sync11> Function(FeedReader11) task,
-);
+typedef Run11 = Future<T> Function<T>(Future<T> Function(FeedReader11) task);
 
 /// Runs 1.1 reads in a background isolate with a client of its own: each
 /// entry's signature is checked as it's read, and that mustn't stall the
 /// interface (F7).
 Run11 runInIsolate11(String userAgent) =>
-    (task) => Isolate.run(() async {
+    <T>(task) => Isolate.run<T>(() async {
       final client = http.Client();
       try {
         return await task(
@@ -101,7 +129,7 @@ Run11 runInIsolate11(String userAgent) =>
 
 /// Runs 1.1 reads on the current isolate, with [client]: for tests.
 Run11 runHere11(FeedClient client) =>
-    (task) => task(FeedReader11(client));
+    <T>(task) => task(FeedReader11(client));
 
 /// A document read, with every item checked when it could be read.
 final class Checked {

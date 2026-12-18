@@ -174,6 +174,12 @@ class SyncStates extends Table {
   /// refused.
   TextColumn get movedTo => text().nullable()();
 
+  /// What the person is to be told about a move (CORE §9, PM §2.6), as
+  /// JSON: `{"kind":"rotation","from":…,"to":…}` for a rotation followed,
+  /// until they acknowledge it; `{"kind":"refused","to":…,"reason":…}` for
+  /// a move FTL won't follow. `null` for nothing to tell.
+  TextColumn get notice => text().nullable()();
+
   DateTimeColumn get updatedAt => dateTime()();
 
   @override

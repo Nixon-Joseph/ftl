@@ -878,7 +878,14 @@ final class Schema3 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY (feed_id)'],
-      columns: [_column_25, _column_57, _column_58, _column_59, _column_54],
+      columns: [
+        _column_25,
+        _column_57,
+        _column_58,
+        _column_59,
+        _column_60,
+        _column_54,
+      ],
       attachedDatabase: database,
     ),
     alias: null,
@@ -984,6 +991,8 @@ class Shape5 extends i0.VersionedTable {
       columnsByName['problems_json']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get movedTo =>
       columnsByName['moved_to']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get notice =>
+      columnsByName['notice']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<int> get updatedAt =>
       columnsByName['updated_at']! as i1.GeneratedColumn<int>;
 }
@@ -1008,6 +1017,14 @@ i1.GeneratedColumn<String> _column_58(String aliasedName) =>
 i1.GeneratedColumn<String> _column_59(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'moved_to',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_60(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'notice',
       aliasedName,
       true,
       type: i1.DriftSqlType.string,

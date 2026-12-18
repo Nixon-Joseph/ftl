@@ -10,6 +10,7 @@ import '../../data/database.dart';
 import '../../data/feed_store.dart';
 import '../../providers.dart';
 import '../../router.dart';
+import '../../trust/integrity.dart';
 import '../../trust/labels.dart';
 import '../add/messages.dart';
 import '../common/feed_warnings.dart';
@@ -34,6 +35,7 @@ class FeedDetailsScreen extends ConsumerWidget {
     final feed = ref.watch(feedProvider(feedId)).value;
     final items = ref.watch(feedAllItemsProvider(feedId)).value;
     final keys = ref.watch(feedKeysProvider(feedId)).value ?? const [];
+    final sync = ref.watch(syncStateProvider(feedId)).value;
     final trusted = ref.watch(trustedKeysProvider).value;
     final now = ref.watch(clockProvider)();
 
@@ -59,6 +61,11 @@ class FeedDetailsScreen extends ConsumerWidget {
           ? 0
           : items.where((e) => e.item.signatureStatus.name != 'valid').length,
       pendingKey: keys.any((k) => k.status == KeyStatus.pending),
+      problems: switch (sync) {
+        final s? => feedProblems(decodeProblems(s.problemsJson)),
+        null => const [],
+      },
+      notice: FeedListEntry.decodeNotice(sync?.notice),
     );
     final warnings = entry.warnings(now);
     final title = entry.displayTitle;
@@ -89,6 +96,19 @@ class FeedDetailsScreen extends ConsumerWidget {
                 ),
                 title: Text(warningText(entry, w)),
               ),
+              if (w == FeedWarning.rotated || w == FeedWarning.moveRefused)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => ref
+                          .read(feedWriterProvider)
+                          .acknowledgeNotice11(feedId: feed.id),
+                      child: const Text('OK'),
+                    ),
+                  ),
+                ),
               if (w == FeedWarning.keyChanged)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),

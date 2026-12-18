@@ -3859,6 +3859,15 @@ class $SyncStatesTable extends SyncStates
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _noticeMeta = const VerificationMeta('notice');
+  @override
+  late final GeneratedColumn<String> notice = GeneratedColumn<String>(
+    'notice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -3876,6 +3885,7 @@ class $SyncStatesTable extends SyncStates
     stateJson,
     problemsJson,
     movedTo,
+    notice,
     updatedAt,
   ];
   @override
@@ -3919,6 +3929,12 @@ class $SyncStatesTable extends SyncStates
         movedTo.isAcceptableOrUnknown(data['moved_to']!, _movedToMeta),
       );
     }
+    if (data.containsKey('notice')) {
+      context.handle(
+        _noticeMeta,
+        notice.isAcceptableOrUnknown(data['notice']!, _noticeMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -3952,6 +3968,10 @@ class $SyncStatesTable extends SyncStates
         DriftSqlType.string,
         data['${effectivePrefix}moved_to'],
       ),
+      notice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notice'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -3976,12 +3996,19 @@ class SyncState extends DataClass implements Insertable<SyncState> {
   /// Where the feed says it moved (CORE §9), until it's followed or
   /// refused.
   final String? movedTo;
+
+  /// What the person is to be told about a move (CORE §9, PM §2.6), as
+  /// JSON: `{"kind":"rotation","from":…,"to":…}` for a rotation followed,
+  /// until they acknowledge it; `{"kind":"refused","to":…,"reason":…}` for
+  /// a move FTL won't follow. `null` for nothing to tell.
+  final String? notice;
   final DateTime updatedAt;
   const SyncState({
     required this.feedId,
     required this.stateJson,
     required this.problemsJson,
     this.movedTo,
+    this.notice,
     required this.updatedAt,
   });
   @override
@@ -3992,6 +4019,9 @@ class SyncState extends DataClass implements Insertable<SyncState> {
     map['problems_json'] = Variable<String>(problemsJson);
     if (!nullToAbsent || movedTo != null) {
       map['moved_to'] = Variable<String>(movedTo);
+    }
+    if (!nullToAbsent || notice != null) {
+      map['notice'] = Variable<String>(notice);
     }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -4005,6 +4035,9 @@ class SyncState extends DataClass implements Insertable<SyncState> {
       movedTo: movedTo == null && nullToAbsent
           ? const Value.absent()
           : Value(movedTo),
+      notice: notice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notice),
       updatedAt: Value(updatedAt),
     );
   }
@@ -4019,6 +4052,7 @@ class SyncState extends DataClass implements Insertable<SyncState> {
       stateJson: serializer.fromJson<String>(json['stateJson']),
       problemsJson: serializer.fromJson<String>(json['problemsJson']),
       movedTo: serializer.fromJson<String?>(json['movedTo']),
+      notice: serializer.fromJson<String?>(json['notice']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -4030,6 +4064,7 @@ class SyncState extends DataClass implements Insertable<SyncState> {
       'stateJson': serializer.toJson<String>(stateJson),
       'problemsJson': serializer.toJson<String>(problemsJson),
       'movedTo': serializer.toJson<String?>(movedTo),
+      'notice': serializer.toJson<String?>(notice),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -4039,12 +4074,14 @@ class SyncState extends DataClass implements Insertable<SyncState> {
     String? stateJson,
     String? problemsJson,
     Value<String?> movedTo = const Value.absent(),
+    Value<String?> notice = const Value.absent(),
     DateTime? updatedAt,
   }) => SyncState(
     feedId: feedId ?? this.feedId,
     stateJson: stateJson ?? this.stateJson,
     problemsJson: problemsJson ?? this.problemsJson,
     movedTo: movedTo.present ? movedTo.value : this.movedTo,
+    notice: notice.present ? notice.value : this.notice,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   SyncState copyWithCompanion(SyncStatesCompanion data) {
@@ -4055,6 +4092,7 @@ class SyncState extends DataClass implements Insertable<SyncState> {
           ? data.problemsJson.value
           : this.problemsJson,
       movedTo: data.movedTo.present ? data.movedTo.value : this.movedTo,
+      notice: data.notice.present ? data.notice.value : this.notice,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -4066,6 +4104,7 @@ class SyncState extends DataClass implements Insertable<SyncState> {
           ..write('stateJson: $stateJson, ')
           ..write('problemsJson: $problemsJson, ')
           ..write('movedTo: $movedTo, ')
+          ..write('notice: $notice, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -4073,7 +4112,7 @@ class SyncState extends DataClass implements Insertable<SyncState> {
 
   @override
   int get hashCode =>
-      Object.hash(feedId, stateJson, problemsJson, movedTo, updatedAt);
+      Object.hash(feedId, stateJson, problemsJson, movedTo, notice, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4082,6 +4121,7 @@ class SyncState extends DataClass implements Insertable<SyncState> {
           other.stateJson == this.stateJson &&
           other.problemsJson == this.problemsJson &&
           other.movedTo == this.movedTo &&
+          other.notice == this.notice &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -4090,12 +4130,14 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
   final Value<String> stateJson;
   final Value<String> problemsJson;
   final Value<String?> movedTo;
+  final Value<String?> notice;
   final Value<DateTime> updatedAt;
   const SyncStatesCompanion({
     this.feedId = const Value.absent(),
     this.stateJson = const Value.absent(),
     this.problemsJson = const Value.absent(),
     this.movedTo = const Value.absent(),
+    this.notice = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   SyncStatesCompanion.insert({
@@ -4103,6 +4145,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
     required String stateJson,
     this.problemsJson = const Value.absent(),
     this.movedTo = const Value.absent(),
+    this.notice = const Value.absent(),
     required DateTime updatedAt,
   }) : stateJson = Value(stateJson),
        updatedAt = Value(updatedAt);
@@ -4111,6 +4154,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
     Expression<String>? stateJson,
     Expression<String>? problemsJson,
     Expression<String>? movedTo,
+    Expression<String>? notice,
     Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -4118,6 +4162,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
       if (stateJson != null) 'state_json': stateJson,
       if (problemsJson != null) 'problems_json': problemsJson,
       if (movedTo != null) 'moved_to': movedTo,
+      if (notice != null) 'notice': notice,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -4127,6 +4172,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
     Value<String>? stateJson,
     Value<String>? problemsJson,
     Value<String?>? movedTo,
+    Value<String?>? notice,
     Value<DateTime>? updatedAt,
   }) {
     return SyncStatesCompanion(
@@ -4134,6 +4180,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
       stateJson: stateJson ?? this.stateJson,
       problemsJson: problemsJson ?? this.problemsJson,
       movedTo: movedTo ?? this.movedTo,
+      notice: notice ?? this.notice,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -4153,6 +4200,9 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
     if (movedTo.present) {
       map['moved_to'] = Variable<String>(movedTo.value);
     }
+    if (notice.present) {
+      map['notice'] = Variable<String>(notice.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -4166,6 +4216,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncState> {
           ..write('stateJson: $stateJson, ')
           ..write('problemsJson: $problemsJson, ')
           ..write('movedTo: $movedTo, ')
+          ..write('notice: $notice, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -6441,6 +6492,7 @@ typedef $$SyncStatesTableCreateCompanionBuilder = SyncStatesCompanion Function({
   required String stateJson,
   Value<String> problemsJson,
   Value<String?> movedTo,
+  Value<String?> notice,
   required DateTime updatedAt,
 });
 typedef $$SyncStatesTableUpdateCompanionBuilder = SyncStatesCompanion Function({
@@ -6448,6 +6500,7 @@ typedef $$SyncStatesTableUpdateCompanionBuilder = SyncStatesCompanion Function({
   Value<String> stateJson,
   Value<String> problemsJson,
   Value<String?> movedTo,
+  Value<String?> notice,
   Value<DateTime> updatedAt,
 });
 
@@ -6494,6 +6547,11 @@ class $$SyncStatesTableFilterComposer
 
   ColumnFilters<String> get movedTo => $composableBuilder(
     column: $table.movedTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notice => $composableBuilder(
+    column: $table.notice,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6550,6 +6608,11 @@ class $$SyncStatesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get notice => $composableBuilder(
+    column: $table.notice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6598,6 +6661,9 @@ class $$SyncStatesTableAnnotationComposer
 
   GeneratedColumn<String> get movedTo =>
       $composableBuilder(column: $table.movedTo, builder: (column) => column);
+
+  GeneratedColumn<String> get notice =>
+      $composableBuilder(column: $table.notice, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -6658,12 +6724,14 @@ class $$SyncStatesTableTableManager
                 Value<String> stateJson = const Value.absent(),
                 Value<String> problemsJson = const Value.absent(),
                 Value<String?> movedTo = const Value.absent(),
+                Value<String?> notice = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => SyncStatesCompanion(
                 feedId: feedId,
                 stateJson: stateJson,
                 problemsJson: problemsJson,
                 movedTo: movedTo,
+                notice: notice,
                 updatedAt: updatedAt,
               ),
           createCompanionCallback:
@@ -6672,12 +6740,14 @@ class $$SyncStatesTableTableManager
                 required String stateJson,
                 Value<String> problemsJson = const Value.absent(),
                 Value<String?> movedTo = const Value.absent(),
+                Value<String?> notice = const Value.absent(),
                 required DateTime updatedAt,
               }) => SyncStatesCompanion.insert(
                 feedId: feedId,
                 stateJson: stateJson,
                 problemsJson: problemsJson,
                 movedTo: movedTo,
+                notice: notice,
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0

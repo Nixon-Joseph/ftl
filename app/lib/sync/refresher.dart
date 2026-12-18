@@ -208,6 +208,87 @@ final class Refresher {
     }
   }
 
+  /// A followed 1.1 feed announced a move (CORE §9): followed when
+  /// `resolveMove` allows, refused and told otherwise. A refused move is
+  /// checked again only when the manifest is fetched again (daily) or the
+  /// target changes; a move that couldn't be checked, next refresh.
+  Future<void> _move11(int feedId, SyncState before, SyncChecked read) async {
+    final notice = switch (before.notice) {
+      final json? => (jsonDecode(json) as Map).cast<String, Object?>(),
+      null => const <String, Object?>{},
+    };
+    if (notice['kind'] == 'refused' &&
+        notice['to'] == read.movedTo &&
+        read.manifest == null) {
+      return;
+    }
+    final checked = await _loader.checkMove11(read.state);
+    if (checked == null || checked.failure != null) return;
+    final decision = checked.decision;
+    if (decision.follow && checked.target != null) {
+      final moved = await _writer.applyMove11(
+        feedId: feedId,
+        decision: decision,
+        target: checked.target!,
+        oldIdentity: read.state.identity,
+      );
+      if (moved) return;
+      await _writer.refuseMove11(
+        feedId: feedId,
+        decision: MoveDecision(
+          kind: decision.kind,
+          to: decision.to,
+          follow: false,
+          reason: 'You already follow the new address as another feed',
+        ),
+      );
+      return;
+    }
+    await _writer.refuseMove11(feedId: feedId, decision: decision);
+  }
+
+  /// **Load older** for a 1.1 feed (F5): reads the sealed chunk before the
+  /// oldest held and stores its items. Returns how many were new, or why
+  /// nothing was stored: it couldn't be fetched, or doesn't check out.
+  Future<({int added, String? problem})> loadOlder(int feedId) async {
+    final held = await (_db.select(
+      _db.syncStates,
+    )..where((s) => s.feedId.equals(feedId))).getSingleOrNull();
+    if (held == null) return (added: 0, problem: null);
+    final json = (jsonDecode(held.stateJson) as Map).cast<String, Object?>();
+    final oldest = json['oldest_seq'];
+    if (oldest is! int || oldest <= 0) return (added: 0, problem: null);
+    final state = FeedSync11.fromJson(
+      (json['sync']! as Map).cast<String, Object?>(),
+    );
+    final seq = oldest - 1;
+    final result = await _loader.loadOlder11(state, seq);
+    switch (result) {
+      case SyncChecked(:final problems) when problems.isNotEmpty:
+        final first = problems.first;
+        return (
+          added: 0,
+          problem:
+              "The older items don't check out: ${first.message} "
+              '(${first.where})',
+        );
+      case SyncChecked():
+        final added = await _writer.saveOlder11(
+          feedId: feedId,
+          seq: seq,
+          read: result,
+        );
+        return (added: added, problem: null);
+      case SyncFailed(:final failure):
+        return (
+          added: 0,
+          problem: "Couldn't load older items: ${failure.message}",
+        );
+      case SyncUnchanged() || SyncIsFeed10() || SyncNotAFeed():
+        return (added: 0, problem: "Couldn't load older items");
+    }
+  }
+
   /// Polls a followed 1.1 feed (F5): the head with `If-None-Match`, and only
   /// what's new. An integrity problem is stored as the feed's warning and
   /// its state isn't moved on (D10, CHUNK §13).
@@ -227,6 +308,7 @@ final class Refresher {
         return RefreshResult.notModified;
       case SyncChecked():
         await _writer.saveRead11(feedId: feed.id, read: result);
+        if (result.movedTo != null) await _move11(feed.id, held, result);
         return RefreshResult.updated;
       case SyncFailed(:final failure) when failure.error == FetchError.network:
         onUnreachable(failure.message);

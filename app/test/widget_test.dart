@@ -476,6 +476,25 @@ void main() {
       await h.finish();
     });
 
+    testWidgets('Load older at the end of the feed (F5)', (tester) async {
+      final h = Harness(tester)..history11 = 1;
+      h.web.root11 = 'spec/feeds/$exampleHex';
+      await h.pump();
+      await h.addViaScreen('$exampleRoot');
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      await tester.tap(find.text('Field Notes'));
+      await h.settle();
+      expect(find.text('Hello'), findsNothing);
+
+      await tester.tap(find.text('Load older'));
+      await h.settle();
+      expect(find.text('3 older items'), findsOneWidget);
+      expect(find.text('Hello'), findsOneWidget);
+      expect(find.text('Load older'), findsNothing, reason: 'none older');
+      await h.finish();
+    });
+
     testWidgets('a broken history shows on the preview (D10)', (tester) async {
       final h = Harness(tester);
       h.web.root11 = 'broken-chain/$exampleHex';

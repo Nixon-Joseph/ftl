@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import 'database.dart';
@@ -88,6 +90,17 @@ final class ItemStore {
       await setStarred(item.id, starred: false);
     }
   }
+
+  /// The chunk **Load older** reads next for a 1.1 feed: the one before
+  /// the oldest held; null when there's none, or for a 1.0 feed (F5).
+  Stream<int?> watchOlderChunk(int feedId) =>
+      (_db.select(
+        _db.syncStates,
+      )..where((s) => s.feedId.equals(feedId))).watchSingleOrNull().map((row) {
+        if (row == null) return null;
+        final oldest = (jsonDecode(row.stateJson) as Map)['oldest_seq'];
+        return oldest is int && oldest > 0 ? oldest - 1 : null;
+      });
 
   /// One item with its feed, kept up to date; null once it's gone.
   Stream<ItemEntry?> watchItem(int id) {

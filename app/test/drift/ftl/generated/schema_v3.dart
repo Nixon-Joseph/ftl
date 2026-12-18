@@ -3093,6 +3093,14 @@ class SyncStates extends Table with TableInfo<SyncStates, SyncStatesData> {
     requiredDuringInsert: false,
     $customConstraints: 'NULL',
   );
+  late final GeneratedColumn<String> notice = GeneratedColumn<String>(
+    'notice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
   late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
     'updated_at',
     aliasedName,
@@ -3107,6 +3115,7 @@ class SyncStates extends Table with TableInfo<SyncStates, SyncStatesData> {
     stateJson,
     problemsJson,
     movedTo,
+    notice,
     updatedAt,
   ];
   @override
@@ -3136,6 +3145,10 @@ class SyncStates extends Table with TableInfo<SyncStates, SyncStatesData> {
         DriftSqlType.string,
         data['${effectivePrefix}moved_to'],
       ),
+      notice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notice'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -3159,12 +3172,14 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
   final String stateJson;
   final String problemsJson;
   final String? movedTo;
+  final String? notice;
   final int updatedAt;
   const SyncStatesData({
     required this.feedId,
     required this.stateJson,
     required this.problemsJson,
     this.movedTo,
+    this.notice,
     required this.updatedAt,
   });
   @override
@@ -3175,6 +3190,9 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
     map['problems_json'] = Variable<String>(problemsJson);
     if (!nullToAbsent || movedTo != null) {
       map['moved_to'] = Variable<String>(movedTo);
+    }
+    if (!nullToAbsent || notice != null) {
+      map['notice'] = Variable<String>(notice);
     }
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
@@ -3188,6 +3206,9 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
       movedTo: movedTo == null && nullToAbsent
           ? const Value.absent()
           : Value(movedTo),
+      notice: notice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notice),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3202,6 +3223,7 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
       stateJson: serializer.fromJson<String>(json['stateJson']),
       problemsJson: serializer.fromJson<String>(json['problemsJson']),
       movedTo: serializer.fromJson<String?>(json['movedTo']),
+      notice: serializer.fromJson<String?>(json['notice']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -3213,6 +3235,7 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
       'stateJson': serializer.toJson<String>(stateJson),
       'problemsJson': serializer.toJson<String>(problemsJson),
       'movedTo': serializer.toJson<String?>(movedTo),
+      'notice': serializer.toJson<String?>(notice),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -3222,12 +3245,14 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
     String? stateJson,
     String? problemsJson,
     Value<String?> movedTo = const Value.absent(),
+    Value<String?> notice = const Value.absent(),
     int? updatedAt,
   }) => SyncStatesData(
     feedId: feedId ?? this.feedId,
     stateJson: stateJson ?? this.stateJson,
     problemsJson: problemsJson ?? this.problemsJson,
     movedTo: movedTo.present ? movedTo.value : this.movedTo,
+    notice: notice.present ? notice.value : this.notice,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   SyncStatesData copyWithCompanion(SyncStatesCompanion data) {
@@ -3238,6 +3263,7 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
           ? data.problemsJson.value
           : this.problemsJson,
       movedTo: data.movedTo.present ? data.movedTo.value : this.movedTo,
+      notice: data.notice.present ? data.notice.value : this.notice,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3249,6 +3275,7 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
           ..write('stateJson: $stateJson, ')
           ..write('problemsJson: $problemsJson, ')
           ..write('movedTo: $movedTo, ')
+          ..write('notice: $notice, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -3256,7 +3283,7 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
 
   @override
   int get hashCode =>
-      Object.hash(feedId, stateJson, problemsJson, movedTo, updatedAt);
+      Object.hash(feedId, stateJson, problemsJson, movedTo, notice, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3265,6 +3292,7 @@ class SyncStatesData extends DataClass implements Insertable<SyncStatesData> {
           other.stateJson == this.stateJson &&
           other.problemsJson == this.problemsJson &&
           other.movedTo == this.movedTo &&
+          other.notice == this.notice &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -3273,12 +3301,14 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
   final Value<String> stateJson;
   final Value<String> problemsJson;
   final Value<String?> movedTo;
+  final Value<String?> notice;
   final Value<int> updatedAt;
   const SyncStatesCompanion({
     this.feedId = const Value.absent(),
     this.stateJson = const Value.absent(),
     this.problemsJson = const Value.absent(),
     this.movedTo = const Value.absent(),
+    this.notice = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   SyncStatesCompanion.insert({
@@ -3286,6 +3316,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
     required String stateJson,
     this.problemsJson = const Value.absent(),
     this.movedTo = const Value.absent(),
+    this.notice = const Value.absent(),
     required int updatedAt,
   }) : stateJson = Value(stateJson),
        updatedAt = Value(updatedAt);
@@ -3294,6 +3325,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
     Expression<String>? stateJson,
     Expression<String>? problemsJson,
     Expression<String>? movedTo,
+    Expression<String>? notice,
     Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -3301,6 +3333,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
       if (stateJson != null) 'state_json': stateJson,
       if (problemsJson != null) 'problems_json': problemsJson,
       if (movedTo != null) 'moved_to': movedTo,
+      if (notice != null) 'notice': notice,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -3310,6 +3343,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
     Value<String>? stateJson,
     Value<String>? problemsJson,
     Value<String?>? movedTo,
+    Value<String?>? notice,
     Value<int>? updatedAt,
   }) {
     return SyncStatesCompanion(
@@ -3317,6 +3351,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
       stateJson: stateJson ?? this.stateJson,
       problemsJson: problemsJson ?? this.problemsJson,
       movedTo: movedTo ?? this.movedTo,
+      notice: notice ?? this.notice,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -3336,6 +3371,9 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
     if (movedTo.present) {
       map['moved_to'] = Variable<String>(movedTo.value);
     }
+    if (notice.present) {
+      map['notice'] = Variable<String>(notice.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -3349,6 +3387,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
           ..write('stateJson: $stateJson, ')
           ..write('problemsJson: $problemsJson, ')
           ..write('movedTo: $movedTo, ')
+          ..write('notice: $notice, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();

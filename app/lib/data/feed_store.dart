@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../trust/integrity.dart';
@@ -27,6 +29,14 @@ enum FeedWarning {
   /// A 1.1 feed whose history doesn't check out: a broken chain, a count
   /// going down, a rewrite with no record (D10).
   history,
+
+  /// A 1.1 feed's identity key was rotated, and FTL followed it: shown
+  /// until the person acknowledges it (CORE §9, PM §2.6).
+  rotated,
+
+  /// A 1.1 feed says it moved, but FTL won't follow: it may not be the
+  /// same publisher (CORE §9).
+  moveRefused,
 }
 
 /// A followed feed as the list shows it.
@@ -37,7 +47,12 @@ final class FeedListEntry {
     required this.failedChecks,
     required this.pendingKey,
     this.problems = const [],
+    this.notice,
   });
+
+  /// Reads `sync_states.notice`.
+  static Map<String, Object?>? decodeNotice(String? json) =>
+      json == null ? null : (jsonDecode(json) as Map).cast<String, Object?>();
 
   final Feed feed;
   final int unread;
@@ -47,6 +62,9 @@ final class FeedListEntry {
   /// A 1.1 feed's problems from its last refresh, those that put a warning
   /// on the whole feed (D10).
   final List<FeedProblem> problems;
+
+  /// What to tell the person about a 1.1 feed's move (`sync_states.notice`).
+  final Map<String, Object?>? notice;
 
   /// The title to show: the feed's, or its host if it has none.
   String get displayTitle {
@@ -58,6 +76,8 @@ final class FeedListEntry {
     if (failedChecks > 0) FeedWarning.failedChecks,
     if (pendingKey) FeedWarning.keyChanged,
     if (problems.isNotEmpty) FeedWarning.history,
+    if (notice?['kind'] == 'rotation') FeedWarning.rotated,
+    if (notice?['kind'] == 'refused') FeedWarning.moveRefused,
     if (feed.support == 'none') FeedWarning.unsupported,
     if (feed.lastError != null &&
         now.difference(feed.lastSuccessAt ?? feed.addedAt) >
@@ -91,7 +111,9 @@ final class FeedStore {
           "EXISTS (SELECT 1 FROM feed_keys k WHERE k.feed_id = f.id AND k.status = 'pending') "
           'AS pending_key, '
           '(SELECT s.problems_json FROM sync_states s WHERE s.feed_id = f.id) '
-          'AS problems_json '
+          'AS problems_json, '
+          '(SELECT s.notice FROM sync_states s WHERE s.feed_id = f.id) '
+          'AS notice '
           'FROM feeds f WHERE f.followed = 1 '
           'ORDER BY $order',
           readsFrom: {_db.feeds, _db.items, _db.feedKeys, _db.syncStates},
@@ -109,10 +131,18 @@ final class FeedStore {
                   final json? => feedProblems(decodeProblems(json)),
                   null => const [],
                 },
+                notice: FeedListEntry.decodeNotice(
+                  row.readNullable<String>('notice'),
+                ),
               ),
           ],
         );
   }
+
+  /// A 1.1 feed's state from its last refresh; null for a 1.0 feed.
+  Stream<SyncState?> watchSyncState(int feedId) => (_db.select(
+    _db.syncStates,
+  )..where((s) => s.feedId.equals(feedId))).watchSingleOrNull();
 
   /// The known feed at any of [urls]: followed, or kept for its starred
   /// items (D14).

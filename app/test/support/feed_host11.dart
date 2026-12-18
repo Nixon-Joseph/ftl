@@ -37,3 +37,23 @@ http.Response? serve11(String dir, http.BaseRequest request) {
   }
   return http.Response.bytes(bytes, 200, headers: {'etag': etag});
 }
+
+/// Serves a move fixture's two steps as two hosts would: the old feed root
+/// (step 1) at example.com, and every other root from step 2, wherever it
+/// lives: a move to new.example, or a rotation to another identity.
+http.Response serveMove11(String fixture, http.BaseRequest request) {
+  final url = request.url;
+  final segments = url.pathSegments;
+  final i = segments.indexOf('feeds');
+  if (i < 0 || i + 1 >= segments.length) return http.Response('', 404);
+  final hex = segments[i + 1];
+  final rest = segments.skip(i + 2).join('/');
+  final step =
+      url.host == 'example.com' &&
+          Directory('$fixtures11/$fixture/1/$hex').existsSync()
+      ? '1'
+      : '2';
+  final file = File('$fixtures11/$fixture/$step/$hex/$rest');
+  if (!file.existsSync()) return http.Response('not found', 404);
+  return http.Response.bytes(file.readAsBytesSync(), 200);
+}

@@ -29,17 +29,33 @@ class FeedScreen extends ConsumerWidget {
       // A pull refreshes now, unless the feed is backing off (F3).
       if (!refresher.isDue(feed, RefreshTrigger.pull)) return;
       final result = await refresher.refresh(feed);
-      if (result != RefreshResult.failed || !context.mounted) return;
+      if (!context.mounted) return;
+      if (result == RefreshResult.offline) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                "Couldn't connect. If you're offline, everything already "
+                'fetched can still be read.',
+              ),
+            ),
+          );
+        return;
+      }
+      if (result != RefreshResult.failed) return;
       final current = await ref.read(feedProvider(feedId).future);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Couldn't refresh: "
-            '${current?.lastErrorMessage ?? storedErrorSummary(current?.lastError ?? '')}',
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't refresh: "
+              '${current?.lastErrorMessage ?? storedErrorSummary(current?.lastError ?? '')}',
+            ),
           ),
-        ),
-      );
+        );
     }
 
     return Scaffold(

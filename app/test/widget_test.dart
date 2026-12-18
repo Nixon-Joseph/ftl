@@ -10,6 +10,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
+import 'package:ftl/features/common/refresh_message.dart';
 import 'package:ftl/images/image_store.dart';
 import 'package:ftl/main.dart';
 import 'package:ftl/providers.dart';
@@ -35,8 +36,12 @@ class FakeWeb {
   final images = <String, Uint8List>{};
   final requested = <Uri>[];
 
+  /// No connection: every request fails to connect (F10).
+  bool offline = false;
+
   late final client = MockClient((request) async {
     requested.add(request.url);
+    if (offline) throw http.ClientException('Failed host lookup');
     if (images[request.url.toString()] case final bytes?) {
       return http.Response.bytes(bytes, 200);
     }
@@ -861,6 +866,53 @@ void main() {
       ]);
       await h.finish();
     });
+  });
+
+  testWidgets('offline (F10): everything opens, and a pull says offline', (
+    tester,
+  ) async {
+    final h = Harness(tester);
+    h.web.pages[feedUrl] = fixture('valid.ansybl');
+    await h.pump();
+    await h.addViaScreen(feedUrl);
+    await tester.tap(find.text('Follow'));
+    await h.settle();
+
+    h.web.offline = true;
+    Future<void> pull(Finder on) async {
+      await tester.fling(on, const Offset(0, 400), 1000);
+      // Until the refresh's message shows; it goes away after 4 seconds.
+      for (var i = 0; i < 10; i++) {
+        if (find.text(offlineMessage).evaluate().isNotEmpty) return;
+        await tester.pump(const Duration(milliseconds: 100));
+        await h.settle();
+      }
+    }
+
+    await pull(find.text('FTL test feed'));
+    expect(find.text(offlineMessage), findsOneWidget);
+    final feed = (await h.db.select(h.db.feeds).get()).single;
+    expect(feed.failureCount, 0, reason: 'offline is not the feed failing');
+    expect(feed.lastError, isNull);
+    // Let the message go, so it doesn't cover the list.
+    await tester.pump(const Duration(seconds: 5));
+    await h.settle();
+
+    await tester.tap(find.text('FTL test feed'));
+    await h.settle();
+    await tester.tap(find.text('Second, in HTML.'));
+    await h.settle();
+    expect(find.byTooltip('More'), findsOneWidget, reason: 'the item opened');
+    await tester.pageBack();
+    await h.settle();
+    await tester.pageBack();
+    await h.settle();
+
+    await tester.tap(tab('All'));
+    await h.settle();
+    await pull(find.text('Third: Markdown with an image'));
+    expect(find.text(offlineMessage), findsOneWidget);
+    await h.finish();
   });
 
   testWidgets('Settings: Load images is kept, and the cache can be cleared', (

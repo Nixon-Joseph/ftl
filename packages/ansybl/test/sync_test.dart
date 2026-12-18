@@ -408,4 +408,24 @@ void main() {
       expect(await reader(host).checkMove(first.state), isNull);
     });
   });
+
+  group('readList (LIST §5)', () {
+    test("the spec's list, checked against its publisher's bundle", () async {
+      host.dir = 'spec/feeds/$_hex';
+      final read = await reader(host)
+          .readList(Uri.parse('$root/lists/follows.ansybl'));
+      expect(read.failure, isNull);
+      expect(read.check.problems, isEmpty);
+      expect(read.check.title, 'Who I follow');
+      expect(read.check.sources, hasLength(2));
+      expect(read.check.unlisted, isFalse);
+    });
+
+    test('a list that is not there is a failure', () async {
+      host.dir = 'spec/feeds/$_hex';
+      final read = await reader(host)
+          .readList(Uri.parse('$root/lists/nobody.ansybl'));
+      expect(read.failure?.statusCode, 404);
+    });
+  });
 }

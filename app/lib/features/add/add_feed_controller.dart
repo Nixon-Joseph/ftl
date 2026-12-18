@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../../sync/list_follower.dart';
 import '../../sync/loader.dart';
 import '../../trust/integrity.dart';
 import '../../trust/labels.dart';
@@ -44,6 +45,28 @@ final class AddPreview extends AddFeedState {
 final class AddFollowing extends AddFeedState {
   const AddFollowing(this.preview);
   final FeedPreview preview;
+}
+
+/// A feed list (D42): subscribe to it whole, or follow its sources one by
+/// one, as a directory.
+final class AddListPreview extends AddFeedState {
+  const AddListPreview(this.read, {this.sources = const {}, this.busy = false});
+
+  final a.ListRead read;
+
+  /// What following each source (by index) came to; absent: not tried,
+  /// `null`: under way.
+  final Map<int, SourceResult?> sources;
+
+  /// Subscribing is under way.
+  final bool busy;
+
+  AddListPreview copyWith({Map<int, SourceResult?>? sources, bool? busy}) =>
+      AddListPreview(
+        read,
+        sources: sources ?? this.sources,
+        busy: busy ?? this.busy,
+      );
 }
 
 final class AddFollowed extends AddFeedState {
@@ -148,6 +171,14 @@ class AddFeedController extends Notifier<AddFeedState> {
     switch (outcome) {
       case LoadFailed(:final failure):
         state = AddProblem(fetchFailureMessage(failure));
+      case LoadedList(:final read):
+        final problems = read.check.problems;
+        state = problems.isEmpty
+            ? AddListPreview(read)
+            : AddProblem(
+                "This feed list doesn't check out: ${problems.first.message}. "
+                "FTL won't follow from it.",
+              );
       case Loaded11(:final read, :final url):
         final match = await store.findByUrl({url});
         if (request != _request) return;
@@ -195,6 +226,9 @@ class AddFeedController extends Notifier<AddFeedState> {
         }
         state = switch (checked.result) {
           a.FeedUnreadable() && final r => AddProblem(unreadableMessage(r)),
+          a.FeedIsList() => const AddProblem(
+            "This is a feed list, but FTL couldn't read it.",
+          ),
           a.FeedIsRoot11() => const AddProblem(
             "This is an Ansybl 1.1 manifest, but FTL couldn't read the feed "
             'root it belongs to.',
@@ -283,6 +317,39 @@ class AddFeedController extends Notifier<AddFeedState> {
     } on Object catch (e) {
       if (!ref.mounted) return;
       state = AddProblem("Couldn't save the feed: $e");
+    }
+  }
+
+  /// Subscribes to the previewed list (D42): every source is followed and
+  /// kept in step with the list.
+  Future<void> subscribe() async {
+    final current = state;
+    if (current is! AddListPreview || current.busy) return;
+    state = current.copyWith(busy: true);
+    try {
+      await ref.read(listFollowerProvider).subscribe(current.read);
+      if (!ref.mounted) return;
+      final title = current.read.check.title ?? 'the list';
+      state = AddFollowed(feedId: -1, title: title);
+    } on Object catch (e) {
+      if (!ref.mounted) return;
+      state = AddProblem("Couldn't subscribe: $e");
+    }
+  }
+
+  /// Follows source [index] of the previewed list on its own (D42).
+  Future<void> followSource(int index) async {
+    final current = state;
+    if (current is! AddListPreview) return;
+    if (current.sources.containsKey(index)) return;
+    state = current.copyWith(sources: {...current.sources, index: null});
+    final result = await ref
+        .read(listFollowerProvider)
+        .followSource(current.read.check.sources[index]);
+    if (!ref.mounted) return;
+    final now = state;
+    if (now is AddListPreview && identical(now.read, current.read)) {
+      state = now.copyWith(sources: {...now.sources, index: result});
     }
   }
 

@@ -18,6 +18,7 @@ import 'data/settings_store.dart';
 import 'images/image_store.dart';
 import 'router.dart';
 import 'share.dart';
+import 'sync/list_follower.dart';
 import 'sync/loader.dart';
 import 'sync/refresher.dart';
 import 'trust/labels.dart';
@@ -66,6 +67,14 @@ final feedLoaderProvider = Provider<FeedLoader>(
   ),
 );
 
+final listFollowerProvider = Provider<ListFollower>(
+  (ref) => ListFollower(
+    db: ref.watch(databaseProvider),
+    loader: ref.watch(feedLoaderProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
 final feedWriterProvider = Provider<FeedWriter>(
   (ref) =>
       FeedWriter(ref.watch(databaseProvider), clock: ref.watch(clockProvider)),
@@ -81,6 +90,7 @@ final refresherProvider = FutureProvider<Refresher>(
     loader: ref.watch(feedLoaderProvider),
     appVersion: await ref.watch(appVersionProvider.future),
     clock: ref.watch(clockProvider),
+    lists: ref.watch(listFollowerProvider),
   ),
 );
 
@@ -116,6 +126,11 @@ final olderChunkProvider = StreamProvider.family<int?, int>(
 /// A 1.1 feed's state from its last refresh; null for a 1.0 feed.
 final syncStateProvider = StreamProvider.family<SyncState?, int>(
   (ref, feedId) => ref.watch(feedStoreProvider).watchSyncState(feedId),
+);
+
+/// A subscribed feed list (D42); null once it's gone.
+final feedListByIdProvider = StreamProvider.family<FeedList?, int>(
+  (ref, id) => ref.watch(feedStoreProvider).watchList(id),
 );
 
 final feedProvider = StreamProvider.family<Feed?, int>(

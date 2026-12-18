@@ -15,7 +15,9 @@ part 'database.g.dart';
 /// is snapshotted with `dart run drift_dev make-migrations`, which also
 /// writes tests upgrading from every earlier version (F10). Version 1 (FTL
 /// 0.0.1) had no tables.
-@DriftDatabase(tables: [Feeds, FeedKeys, Items, Settings, SyncStates])
+@DriftDatabase(
+  tables: [Feeds, FeedKeys, Items, Settings, SyncStates, FeedLists],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -35,9 +37,12 @@ class AppDatabase extends _$AppDatabase {
           await m.create(entity);
         }
       },
-      // Ansybl 1.1 (Phase 6): an item's guid, and each 1.1 feed's state.
+      // Ansybl 1.1 (Phase 6): an item's guid, each 1.1 feed's state, and
+      // feed lists (D42).
       from2To3: (m, schema) async {
         await m.addColumn(schema.items, schema.items.guid);
+        await m.createTable(schema.feedLists);
+        await m.addColumn(schema.feeds, schema.feeds.listId);
         await m.createTable(schema.syncStates);
       },
     ),

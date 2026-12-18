@@ -45,6 +45,9 @@ enum DocumentShape {
   /// A 1.1 feed manifest (`feed_manifest`).
   manifest,
 
+  /// A 1.1 feed list (`feed_list`, ANSYBL-LIST §2).
+  list,
+
   /// Not an Ansybl document FTL recognises.
   unknown,
 }
@@ -140,6 +143,16 @@ VersionInfo detectVersion(Object? document) {
     final version = declared ?? const AnsyblVersion(1, 1);
     return VersionInfo(
       shape: DocumentShape.manifest,
+      support: _support(version, manifestVersions),
+      declared: version,
+      declaredText: versionText,
+    );
+  }
+
+  if (document['type'] == 'feed_list') {
+    final version = declared ?? const AnsyblVersion(1, 1);
+    return VersionInfo(
+      shape: DocumentShape.list,
       support: _support(version, manifestVersions),
       declared: version,
       declaredText: versionText,

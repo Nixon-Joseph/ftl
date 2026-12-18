@@ -12,6 +12,148 @@
       "references": [],
       "type": "table",
       "data": {
+        "name": "feed_lists",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "url",
+            "getter_name": "url",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "title",
+            "getter_name": "title",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "description",
+            "getter_name": "description",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "publisher",
+            "getter_name": "publisher",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "fingerprint",
+            "getter_name": "fingerprint",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "unlisted",
+            "getter_name": "unlisted",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"unlisted\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"unlisted\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "sources_json",
+            "getter_name": "sourcesJson",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'[]\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "problems_json",
+            "getter_name": "problemsJson",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'[]\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "added_at",
+            "getter_name": "addedAt",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_fetch_at",
+            "getter_name": "lastFetchAt",
+            "moor_type": "dateTime",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 1,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
         "name": "feeds",
         "was_declared_in_moor": false,
         "columns": [
@@ -280,6 +422,32 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "list_id",
+            "getter_name": "listId",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES feed_lists (id) ON DELETE SET NULL",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES feed_lists (id) ON DELETE SET NULL"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "feed_lists",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "setNull"
+                }
+              }
+            ]
           }
         ],
         "is_virtual": false,
@@ -288,9 +456,9 @@
       }
     },
     {
-      "id": 1,
+      "id": 2,
       "references": [
-        0
+        1
       ],
       "type": "table",
       "data": {
@@ -396,9 +564,9 @@
       }
     },
     {
-      "id": 2,
+      "id": 3,
       "references": [
-        0
+        1
       ],
       "type": "table",
       "data": {
@@ -780,7 +948,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "references": [],
       "type": "table",
       "data": {
@@ -817,9 +985,9 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "references": [
-        0
+        1
       ],
       "type": "table",
       "data": {
@@ -912,13 +1080,13 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "references": [
-        1
+        2
       ],
       "type": "index",
       "data": {
-        "on": 1,
+        "on": 2,
         "name": "feed_keys_key",
         "sql": null,
         "unique": false,
@@ -931,13 +1099,13 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "references": [
-        2
+        3
       ],
       "type": "index",
       "data": {
-        "on": 2,
+        "on": 3,
         "name": "items_feed_published",
         "sql": null,
         "unique": false,
@@ -954,13 +1122,13 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "references": [
-        2
+        3
       ],
       "type": "index",
       "data": {
-        "on": 2,
+        "on": 3,
         "name": "items_signed_by",
         "sql": null,
         "unique": false,
@@ -975,11 +1143,20 @@
   ],
   "fixed_sql": [
     {
+      "name": "feed_lists",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"feed_lists\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"url\" TEXT NOT NULL UNIQUE, \"title\" TEXT NOT NULL DEFAULT '', \"description\" TEXT NULL, \"publisher\" TEXT NULL, \"fingerprint\" TEXT NULL, \"unlisted\" INTEGER NOT NULL DEFAULT 0 CHECK (\"unlisted\" IN (0, 1)), \"sources_json\" TEXT NOT NULL DEFAULT '[]', \"problems_json\" TEXT NOT NULL DEFAULT '[]', \"added_at\" INTEGER NOT NULL, \"last_fetch_at\" INTEGER NULL);"
+        }
+      ]
+    },
+    {
       "name": "feeds",
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"feeds\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"url\" TEXT NOT NULL UNIQUE, \"followed\" INTEGER NOT NULL DEFAULT 1 CHECK (\"followed\" IN (0, 1)), \"version_text\" TEXT NULL, \"support\" TEXT NULL, \"title\" TEXT NOT NULL DEFAULT '', \"description\" TEXT NULL, \"icon_url\" TEXT NULL, \"home_page_url\" TEXT NULL, \"language\" TEXT NULL, \"author_name\" TEXT NULL, \"author_url\" TEXT NULL, \"author_avatar\" TEXT NULL, \"notes_json\" TEXT NOT NULL DEFAULT '[]', \"etag\" TEXT NULL, \"last_modified\" TEXT NULL, \"added_at\" INTEGER NOT NULL, \"last_fetch_at\" INTEGER NULL, \"last_success_at\" INTEGER NULL, \"last_change_at\" INTEGER NULL, \"last_error\" TEXT NULL, \"last_error_message\" TEXT NULL, \"failure_count\" INTEGER NOT NULL DEFAULT 0, \"next_attempt_at\" INTEGER NULL, \"unsupported_by_app_version\" TEXT NULL);"
+          "sql": "CREATE TABLE IF NOT EXISTS \"feeds\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"url\" TEXT NOT NULL UNIQUE, \"followed\" INTEGER NOT NULL DEFAULT 1 CHECK (\"followed\" IN (0, 1)), \"version_text\" TEXT NULL, \"support\" TEXT NULL, \"title\" TEXT NOT NULL DEFAULT '', \"description\" TEXT NULL, \"icon_url\" TEXT NULL, \"home_page_url\" TEXT NULL, \"language\" TEXT NULL, \"author_name\" TEXT NULL, \"author_url\" TEXT NULL, \"author_avatar\" TEXT NULL, \"notes_json\" TEXT NOT NULL DEFAULT '[]', \"etag\" TEXT NULL, \"last_modified\" TEXT NULL, \"added_at\" INTEGER NOT NULL, \"last_fetch_at\" INTEGER NULL, \"last_success_at\" INTEGER NULL, \"last_change_at\" INTEGER NULL, \"last_error\" TEXT NULL, \"last_error_message\" TEXT NULL, \"failure_count\" INTEGER NOT NULL DEFAULT 0, \"next_attempt_at\" INTEGER NULL, \"unsupported_by_app_version\" TEXT NULL, \"list_id\" INTEGER NULL REFERENCES feed_lists (id) ON DELETE SET NULL);"
         }
       ]
     },

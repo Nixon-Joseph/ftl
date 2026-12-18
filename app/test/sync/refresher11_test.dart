@@ -2,6 +2,7 @@
 // 1.1 test feeds: made by the spec's reference code, served as a host would.
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:ansybl/ansybl.dart' hide Feed, Item;
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -11,6 +12,7 @@ import 'package:ftl/data/database.dart';
 import 'package:ftl/data/feed_store.dart';
 import 'package:ftl/data/feed_writer.dart';
 import 'package:ftl/data/item_store.dart';
+import 'package:ftl/sync/list_follower.dart';
 import 'package:ftl/sync/loader.dart';
 import 'package:ftl/sync/refresher.dart';
 import 'package:http/http.dart' as http;
@@ -23,6 +25,9 @@ class World11 {
     db = AppDatabase(NativeDatabase.memory());
     final client = MockClient((request) async {
       requests.add(request);
+      if (pages['${request.url}'] case final body?) {
+        return http.Response.bytes(utf8.encode(body), 200);
+      }
       if (moveFixture case final fixture?) return serveMove11(fixture, request);
       return serve11(dir, request) ?? http.Response('not found', 404);
     });
@@ -34,9 +39,11 @@ class World11 {
       history11: history,
       clock: () => now,
     );
+    lists = ListFollower(db: db, loader: loader, clock: () => now);
     refresher = Refresher(
       db: db,
       loader: loader,
+      lists: lists,
       appVersion: '0.11.0',
       clock: () => now,
     );
@@ -47,6 +54,7 @@ class World11 {
   late final FeedLoader loader;
   late final Refresher refresher;
   late final FeedWriter writer;
+  late final ListFollower lists;
   DateTime now = DateTime.utc(2026, 12, 18, 12);
   final requests = <http.BaseRequest>[];
 
@@ -55,6 +63,9 @@ class World11 {
 
   /// A move fixture served as two hosts, in place of [dir].
   String? moveFixture;
+
+  /// Other documents, by address.
+  final pages = <String, String>{};
 
   /// Adds the feed at [address] as the add screen does: load, then store.
   Future<int> follow(Uri address) async {
@@ -339,6 +350,132 @@ void main() {
       expect(entry.notice?['reason'], isNotNull);
       final keys = await w.db.select(w.db.feedKeys).get();
       expect(keys.single.status, KeyStatus.trusted);
+    });
+  });
+
+  group('feed lists (D42)', () {
+    late World11 w;
+    setUp(() => w = World11());
+    tearDown(() => w.db.close());
+
+    const listUrl = 'https://example.com/l/3f9c2a.ansybl';
+    final unlisted = File('$fixtures11/spec/unlisted-list.ansybl');
+
+    Future<ListRead> readList() async {
+      w.pages[listUrl] = unlisted.readAsStringSync();
+      final outcome = await w.loader.load(Uri.parse(listUrl));
+      expect(outcome, isA<LoadedList>());
+      final read = (outcome as LoadedList).read;
+      expect(read.check.problems, isEmpty);
+      return read;
+    }
+
+    test('a list is read and checked against its publisher', () async {
+      final read = await readList();
+      expect(read.check.title, 'Timeline for one reader');
+      expect(read.check.unlisted, isTrue);
+      expect(read.check.sources, hasLength(3));
+    });
+
+    test('subscribing follows every source that checks out', () async {
+      final listId = await w.lists.subscribe(await readList());
+      final feeds = await w.db.select(w.db.feeds).get();
+      // Only the example feed is served; the other two can't be read.
+      expect(feeds.single.url, '$exampleRoot/feed.ansybl');
+      expect(feeds.single.listId, listId);
+      final list = await w.db.select(w.db.feedLists).getSingle();
+      expect(list.url, listUrl);
+      expect(
+        (jsonDecode(list.problemsJson) as List).map((p) => (p as Map)['kind']),
+        ['missing', 'missing'],
+      );
+      expect(await w.shown(feeds.single.id), hasLength(4));
+    });
+
+    test('a source serving another identity is skipped', () async {
+      final read = await readList();
+      // The example's feed root now serves another identity.
+      w.dir = 'rotation/2/b4c8b8e5c8cabc0f976b506519b039ac247f8d2742cbdec94db2eebc1d96bf19';
+      final source = read.check.sources.last;
+      expect(await w.lists.followSource(source), SourceResult.notTheSource);
+      expect(await w.db.select(w.db.feeds).get(), isEmpty);
+    });
+
+    test('following one source leaves it the person\'s own', () async {
+      final read = await readList();
+      expect(
+        await w.lists.followSource(read.check.sources.last),
+        SourceResult.followed,
+      );
+      expect((await w.db.select(w.db.feeds).getSingle()).listId, isNull);
+      expect(
+        await w.lists.followSource(read.check.sources.last),
+        SourceResult.alreadyFollowed,
+      );
+    });
+
+    test(
+      'a source leaving the list is unfollowed; starred items stay',
+      () async {
+        await w.lists.subscribe(await readList());
+        final feed = await w.db.select(w.db.feeds).getSingle();
+        await (w.db.update(
+              w.db.items,
+            )..where((i) => i.itemId.equals('https://example.com/posts/hello')))
+            .write(const ItemsCompanion(starred: Value(true)));
+
+        // A day later the list no longer names the example feed. It's served
+        // as written; its signature no longer matches, so first nothing
+        // changes...
+        final json = jsonDecode(unlisted.readAsStringSync()) as Map;
+        (json['sources'] as List).removeLast();
+        w.pages[listUrl] = jsonEncode(json);
+        w.now = w.now.add(const Duration(days: 1, minutes: 1));
+        await w.lists.refreshLists();
+        expect((await w.feed(feed.id)).followed, isTrue);
+        final list = await w.db.select(w.db.feedLists).getSingle();
+        expect(list.problemsJson, contains('signature'));
+
+        // ...and unsubscribing unfollows it, keeping the star (D14).
+        await w.lists.unsubscribe(list.id);
+        final kept = await w.db.select(w.db.feeds).getSingle();
+        expect(kept.followed, isFalse);
+        expect((await w.db.select(w.db.items).get()).map((i) => i.itemId), [
+          'https://example.com/posts/hello',
+        ]);
+        expect(await w.db.select(w.db.feedLists).get(), isEmpty);
+      },
+    );
+
+    test('a source the list drops is unfollowed; others stay', () async {
+      final read = await readList();
+      final listId = await w.lists.subscribe(read);
+      final feed = await w.db.select(w.db.feeds).getSingle();
+      // The list as read again, without the example feed.
+      final dropped = ListRead(
+        url: read.url,
+        check: FeedListCheck(
+          problems: const [],
+          sources: read.check.sources.take(2).toList(),
+          title: read.check.title,
+        ),
+      );
+      expect(await w.lists.subscribe(dropped), listId, reason: 'same list');
+      // Unfollowed; with nothing starred, gone (D14).
+      expect(
+        await (w.db.select(
+          w.db.feeds,
+        )..where((f) => f.id.equals(feed.id))).get(),
+        isEmpty,
+      );
+    });
+
+    test('a feed kept by the person stays when the list goes', () async {
+      final listId = await w.lists.subscribe(await readList());
+      final feed = await w.db.select(w.db.feeds).getSingle();
+      await w.lists.keepFollowing(feed.id);
+      await w.lists.unsubscribe(listId);
+      expect((await w.feed(feed.id)).followed, isTrue);
     });
   });
 }

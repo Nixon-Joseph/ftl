@@ -32,6 +32,12 @@ final class FeedIsRoot11 extends ReadResult {
   const FeedIsRoot11(super.version);
 }
 
+/// A 1.1 feed list: sources to follow, checked with `FeedReader11.readList`
+/// (ANSYBL-LIST §5), not a feed.
+final class FeedIsList extends ReadResult {
+  const FeedIsList(super.version);
+}
+
 /// Why a document is [FeedUnreadable], so the app can say it plainly (F1).
 enum UnreadableKind {
   /// An HTML page: "This is a web page, not an Ansybl feed." (F1)
@@ -94,6 +100,8 @@ ReadResult readFeedDocument(String text) {
       return FeedNotSupported(version);
     case VersionInfo(shape: DocumentShape.manifest):
       return FeedIsRoot11(version);
+    case VersionInfo(shape: DocumentShape.list):
+      return FeedIsList(version);
     default:
       try {
         return FeedRead(version, parseFeed10(document));

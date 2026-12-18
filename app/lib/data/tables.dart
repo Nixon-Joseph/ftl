@@ -54,6 +54,45 @@ class Feeds extends Table {
   /// The FTL version that found this feed's version unreadable: it's tried
   /// again only after FTL updates (F6).
   TextColumn get unsupportedByAppVersion => text().nullable()();
+
+  /// The feed list this feed is followed through (D42): it's unfollowed
+  /// when it leaves the list or the list is unsubscribed. `null` for a
+  /// feed the person followed themselves, which a list never unfollows.
+  IntColumn get listId => integer().nullable().references(
+    FeedLists,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
+/// Feed lists the person subscribes to (D42): every source is followed,
+/// and kept in step as the list changes (ANSYBL-LIST §5).
+class FeedLists extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Where the list is. For an unlisted list this address is the secret:
+  /// FTL never shows it to others, nor calls the list private
+  /// (ANSYBL-LIST §3.2).
+  TextColumn get url => text().unique()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get description => text().nullable()();
+
+  /// The publisher's feed root and fingerprint, as the list gives them.
+  TextColumn get publisher => text().nullable()();
+  TextColumn get fingerprint => text().nullable()();
+  BoolColumn get unlisted => boolean().withDefault(const Constant(false))();
+
+  /// The sources as last read: `[{"fingerprint":…,"feed_root":…,
+  /// "title":…}]`.
+  TextColumn get sourcesJson => text().withDefault(const Constant('[]'))();
+
+  /// What went wrong last time, with the list or a source (a source
+  /// serving someone else's feed is skipped and said so): like
+  /// `sync_states.problems_json`.
+  TextColumn get problemsJson => text().withDefault(const Constant('[]'))();
+
+  DateTimeColumn get addedAt => dateTime()();
+  DateTimeColumn get lastFetchAt => dateTime().nullable()();
 }
 
 /// How FTL regards a key a feed has used (D16).

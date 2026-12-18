@@ -116,6 +116,15 @@ void main() {
       expect(info.declared, const AnsyblVersion(1, 1));
     });
 
+    test('a 1.1 feed list is recognised by its type (LIST §2)', () {
+      final info = detectVersion({
+        'type': 'feed_list',
+        'version': 'https://ansybl.org/version/1.1',
+      });
+      expect(info.shape, DocumentShape.list);
+      expect(info.support, Support.full);
+    });
+
     test('anything else is not an Ansybl document', () {
       for (final doc in <Object?>[
         null,

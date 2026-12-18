@@ -8,6 +8,7 @@ import '../v1_0/check.dart' show SignatureStatus;
 import 'check.dart';
 import 'chunk.dart';
 import 'hash.dart';
+import 'list.dart';
 import 'move.dart';
 import 'signing.dart';
 import 'walker.dart';
@@ -162,6 +163,22 @@ final class MoveChecked {
   final SyncFailed? failure;
 }
 
+/// A feed list read and checked against its publisher's key bundle
+/// (ANSYBL-LIST §5 step 1).
+final class ListRead {
+  const ListRead({required this.url, required this.check, this.failure});
+
+  /// Where the list was read, after redirects. For an unlisted list this
+  /// address is the secret: never shown to others (ANSYBL-LIST §3.2).
+  final Uri url;
+
+  /// The list's check: use it only when [FeedListCheck.ok].
+  final FeedListCheck check;
+
+  /// The list or its publisher's key bundle couldn't be fetched.
+  final FetchFailed? failure;
+}
+
 class _Abort implements Exception {
   const _Abort(this.result);
 
@@ -313,6 +330,7 @@ final class FeedReader11 {
       return switch (version.shape) {
         DocumentShape.feedDocument => SyncIsFeed10(text),
         DocumentShape.manifest => null,
+        DocumentShape.list => SyncNotAFeed(version),
         DocumentShape.unknown => SyncNotAFeed(version),
       };
     } on FormatException {
@@ -758,6 +776,51 @@ final class FeedReader11 {
       stale: stale,
       movedTo: movedTo ?? walker.movedTo,
       manifest: manifest,
+    );
+  }
+
+  /// Reads the feed list at [url] and checks it against the key bundle at
+  /// its `publisher` (ANSYBL-LIST §5 step 1). Each source is checked only
+  /// when it's read: its fingerprint must be the one the list gives.
+  Future<ListRead> readList(Uri url) async {
+    const empty = FeedListCheck(problems: [], sources: []);
+    final fetched = await client.fetchBytes(url);
+    if (fetched case BytesFailed(:final failure)) {
+      return ListRead(url: url, check: empty, failure: failure);
+    }
+    if (fetched is! BytesOk) {
+      return ListRead(
+        url: url,
+        check: const FeedListCheck(
+          problems: [Problem(ProblemKind.missing, 'list', 'is missing')],
+          sources: [],
+        ),
+      );
+    }
+    final list = _decode(fetched.bytes);
+    final publisher = list?['publisher'];
+    if (list == null || publisher is! String) {
+      return ListRead(
+        url: fetched.finalUrl,
+        check: const FeedListCheck(
+          problems: [
+            Problem(ProblemKind.structure, 'list', 'has no publisher'),
+          ],
+          sources: [],
+        ),
+      );
+    }
+    final bundleUrl = _url(Uri.parse(publisher), 'keys.ansybl');
+    final bundleFetched = await client.fetchBytes(bundleUrl);
+    if (bundleFetched case BytesFailed(:final failure)) {
+      return ListRead(url: fetched.finalUrl, check: empty, failure: failure);
+    }
+    final bundle = bundleFetched is BytesOk
+        ? _decode(bundleFetched.bytes)
+        : null;
+    return ListRead(
+      url: fetched.finalUrl,
+      check: await checkFeedList11(list, bundle ?? const {}),
     );
   }
 

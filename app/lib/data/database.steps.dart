@@ -753,6 +753,7 @@ final class Schema3 extends i0.VersionedSchema {
   Schema3({required super.database}) : super(version: 3);
   @override
   late final List<i1.DatabaseSchemaEntity> entities = [
+    feedLists,
     feeds,
     feedKeys,
     items,
@@ -762,7 +763,30 @@ final class Schema3 extends i0.VersionedSchema {
     itemsFeedPublished,
     itemsSignedBy,
   ];
-  late final Shape0 feeds = Shape0(
+  late final Shape4 feedLists = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'feed_lists',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_5,
+        _column_6,
+        _column_56,
+        _column_57,
+        _column_58,
+        _column_59,
+        _column_60,
+        _column_16,
+        _column_17,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 feeds = Shape5(
     source: i0.VersionedTable(
       entityName: 'feeds',
       withoutRowId: false,
@@ -794,6 +818,7 @@ final class Schema3 extends i0.VersionedSchema {
         _column_22,
         _column_23,
         _column_24,
+        _column_61,
       ],
       attachedDatabase: database,
     ),
@@ -817,7 +842,7 @@ final class Schema3 extends i0.VersionedSchema {
     ),
     alias: null,
   );
-  late final Shape4 items = Shape4(
+  late final Shape6 items = Shape6(
     source: i0.VersionedTable(
       entityName: 'items',
       withoutRowId: false,
@@ -827,7 +852,7 @@ final class Schema3 extends i0.VersionedSchema {
         _column_0,
         _column_25,
         _column_30,
-        _column_56,
+        _column_62,
         _column_31,
         _column_32,
         _column_33,
@@ -872,7 +897,7 @@ final class Schema3 extends i0.VersionedSchema {
     ),
     alias: null,
   );
-  late final Shape5 syncStates = Shape5(
+  late final Shape7 syncStates = Shape7(
     source: i0.VersionedTable(
       entityName: 'sync_states',
       withoutRowId: false,
@@ -880,10 +905,10 @@ final class Schema3 extends i0.VersionedSchema {
       tableConstraints: ['PRIMARY KEY (feed_id)'],
       columns: [
         _column_25,
-        _column_57,
-        _column_58,
-        _column_59,
+        _column_63,
         _column_60,
+        _column_64,
+        _column_65,
         _column_54,
       ],
       attachedDatabase: database,
@@ -906,6 +931,142 @@ final class Schema3 extends i0.VersionedSchema {
 
 class Shape4 extends i0.VersionedTable {
   Shape4({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get url =>
+      columnsByName['url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get title =>
+      columnsByName['title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get publisher =>
+      columnsByName['publisher']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get fingerprint =>
+      columnsByName['fingerprint']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get unlisted =>
+      columnsByName['unlisted']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get sourcesJson =>
+      columnsByName['sources_json']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get problemsJson =>
+      columnsByName['problems_json']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get addedAt =>
+      columnsByName['added_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastFetchAt =>
+      columnsByName['last_fetch_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_56(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'publisher',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_57(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'fingerprint',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_58(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'unlisted',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (unlisted IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<String> _column_59(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'sources_json',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+      defaultValue: const i1.CustomExpression('\'[]\''),
+    );
+i1.GeneratedColumn<String> _column_60(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'problems_json',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+      defaultValue: const i1.CustomExpression('\'[]\''),
+    );
+
+class Shape5 extends i0.VersionedTable {
+  Shape5({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get url =>
+      columnsByName['url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get followed =>
+      columnsByName['followed']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get versionText =>
+      columnsByName['version_text']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get support =>
+      columnsByName['support']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get title =>
+      columnsByName['title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get iconUrl =>
+      columnsByName['icon_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get homePageUrl =>
+      columnsByName['home_page_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get language =>
+      columnsByName['language']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get authorName =>
+      columnsByName['author_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get authorUrl =>
+      columnsByName['author_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get authorAvatar =>
+      columnsByName['author_avatar']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get notesJson =>
+      columnsByName['notes_json']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get etag =>
+      columnsByName['etag']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lastModified =>
+      columnsByName['last_modified']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get addedAt =>
+      columnsByName['added_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastFetchAt =>
+      columnsByName['last_fetch_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastSuccessAt =>
+      columnsByName['last_success_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastChangeAt =>
+      columnsByName['last_change_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get lastError =>
+      columnsByName['last_error']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lastErrorMessage =>
+      columnsByName['last_error_message']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get failureCount =>
+      columnsByName['failure_count']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get nextAttemptAt =>
+      columnsByName['next_attempt_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get unsupportedByAppVersion =>
+      columnsByName['unsupported_by_app_version']!
+          as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get listId =>
+      columnsByName['list_id']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_61(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'list_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL REFERENCES feed_lists(id) ON DELETE SET NULL',
+    );
+
+class Shape6 extends i0.VersionedTable {
+  Shape6({required super.source, required super.alias}) : super.aliased();
   i1.GeneratedColumn<int> get id =>
       columnsByName['id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<int> get feedId =>
@@ -972,7 +1133,7 @@ class Shape4 extends i0.VersionedTable {
       columnsByName['updated_at']! as i1.GeneratedColumn<int>;
 }
 
-i1.GeneratedColumn<String> _column_56(String aliasedName) =>
+i1.GeneratedColumn<String> _column_62(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'guid',
       aliasedName,
@@ -981,8 +1142,8 @@ i1.GeneratedColumn<String> _column_56(String aliasedName) =>
       $customConstraints: 'NULL',
     );
 
-class Shape5 extends i0.VersionedTable {
-  Shape5({required super.source, required super.alias}) : super.aliased();
+class Shape7 extends i0.VersionedTable {
+  Shape7({required super.source, required super.alias}) : super.aliased();
   i1.GeneratedColumn<int> get feedId =>
       columnsByName['feed_id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<String> get stateJson =>
@@ -997,7 +1158,7 @@ class Shape5 extends i0.VersionedTable {
       columnsByName['updated_at']! as i1.GeneratedColumn<int>;
 }
 
-i1.GeneratedColumn<String> _column_57(String aliasedName) =>
+i1.GeneratedColumn<String> _column_63(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'state_json',
       aliasedName,
@@ -1005,16 +1166,7 @@ i1.GeneratedColumn<String> _column_57(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
-i1.GeneratedColumn<String> _column_58(String aliasedName) =>
-    i1.GeneratedColumn<String>(
-      'problems_json',
-      aliasedName,
-      false,
-      type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL DEFAULT \'[]\'',
-      defaultValue: const i1.CustomExpression('\'[]\''),
-    );
-i1.GeneratedColumn<String> _column_59(String aliasedName) =>
+i1.GeneratedColumn<String> _column_64(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'moved_to',
       aliasedName,
@@ -1022,7 +1174,7 @@ i1.GeneratedColumn<String> _column_59(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NULL',
     );
-i1.GeneratedColumn<String> _column_60(String aliasedName) =>
+i1.GeneratedColumn<String> _column_65(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'notice',
       aliasedName,

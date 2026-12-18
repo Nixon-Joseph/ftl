@@ -139,6 +139,11 @@ final class FeedStore {
         );
   }
 
+  /// A subscribed feed list (D42).
+  Stream<FeedList?> watchList(int id) => (_db.select(
+    _db.feedLists,
+  )..where((l) => l.id.equals(id))).watchSingleOrNull();
+
   /// A 1.1 feed's state from its last refresh; null for a 1.0 feed.
   Stream<SyncState?> watchSyncState(int feedId) => (_db.select(
     _db.syncStates,

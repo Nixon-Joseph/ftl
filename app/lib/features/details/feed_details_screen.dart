@@ -68,6 +68,7 @@ class FeedDetailsScreen extends ConsumerWidget {
       notice: FeedListEntry.decodeNotice(sync?.notice),
     );
     final warnings = entry.warnings(now);
+    final state11 = sync == null ? null : _State11.of(sync);
     final title = entry.displayTitle;
     final text = Theme.of(context).textTheme;
 
@@ -127,6 +128,22 @@ class FeedDetailsScreen extends ConsumerWidget {
                 ),
             ],
           ],
+          if (feed.listId case final listId?)
+            _ThroughList(feedId: feed.id, listId: listId),
+          if (state11 != null && state11.follows && feed.followed)
+            ListTile(
+              leading: const Icon(Icons.people_outline),
+              title: const Text('See who they follow'),
+              subtitle: const Text(
+                'The feeds this publisher follows, to follow too',
+              ),
+              onTap: () => context.push(
+                Routes.addWith(
+                  '${feed.url.replaceFirst(RegExp(r'/feed\.ansybl$'), '')}'
+                  '/lists/follows.ansybl',
+                ),
+              ),
+            ),
           const _Heading('Feed'),
           _Row(
             'Address',
@@ -177,6 +194,17 @@ class FeedDetailsScreen extends ConsumerWidget {
                 : _when(context, feed.lastChangeAt!, now),
           ),
           _Row('Items stored', '${items?.length ?? 0}'),
+          if (state11 != null) ...[
+            _Row(
+              'Entries (seq, total_count)',
+              'Chunk ${state11.seq} open, ${state11.totalCount} '
+                  '${state11.totalCount == 1 ? 'entry' : 'entries'} in all',
+            ),
+            ListTile(
+              title: const Text("Head's tip"),
+              subtitle: SelectableText(state11.tip),
+            ),
+          ],
           const _Heading('Checks'),
           if (labels.isEmpty)
             const _Row('Signatures', 'No items to check')
@@ -190,14 +218,41 @@ class FeedDetailsScreen extends ConsumerWidget {
                   ),
                   subtitle: Text(label.explanation),
                 ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('Feed details are not signed'),
-            subtitle: const Text(
-              "In Ansybl 1.0, a feed's title, description, icon and home page "
-              "aren't covered by any signature FTL can check.",
+          if (state11 != null)
+            for (final check in checks11(
+              decodeProblems(sync!.problemsJson),
+              oldestChunk: state11.oldestChunk,
+              newestChunk: state11.seq,
+            ))
+              ListTile(
+                leading: check.problem == null
+                    ? Icon(
+                        Icons.check_circle_outline,
+                        color: Theme.of(context).colorScheme.primary,
+                        semanticLabel: 'Checks out',
+                      )
+                    : Icon(
+                        Icons.error_outline,
+                        color: Theme.of(context).colorScheme.error,
+                        semanticLabel: "Doesn't check out",
+                      ),
+                title: Text(check.what),
+                subtitle: Text(
+                  check.problem == null
+                      ? 'Checks out'
+                      : '${check.problem!.message} (${check.problem!.where})'
+                            '${check.more > 0 ? ', and ${check.more} more' : ''}',
+                ),
+              )
+          else
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('Feed details are not signed'),
+              subtitle: const Text(
+                "In Ansybl 1.0, a feed's title, description, icon and home "
+                "page aren't covered by any signature FTL can check.",
+              ),
             ),
-          ),
           if (_notes(feed) case final notes when notes.isNotEmpty) ...[
             const _Heading('Read around'),
             Padding(
@@ -247,6 +302,127 @@ class FeedDetailsScreen extends ConsumerWidget {
           if (n case {'path': final String p, 'message': final String m})
             (p.isEmpty ? '(the feed)' : p, m),
     ];
+  }
+}
+
+/// What feed details shows of a 1.1 feed's held state (F11).
+final class _State11 {
+  const _State11({
+    required this.seq,
+    required this.totalCount,
+    required this.tip,
+    required this.oldestChunk,
+    required this.follows,
+  });
+
+  static _State11? of(SyncState row) {
+    final json = jsonDecode(row.stateJson);
+    if (json case {
+      'sync': {
+        'posts': {
+          'seq': final int seq,
+          'total_count': final int total,
+          'tip': final String tip,
+        },
+      },
+    }) {
+      return _State11(
+        seq: seq,
+        totalCount: total,
+        tip: tip,
+        oldestChunk: switch (json['oldest_seq']) {
+          final int s when s <= seq => s,
+          _ => seq,
+        },
+        // A publisher's lists/follows.ansybl: "follow who they follow"
+        // (D42, ANSYBL-LIST §4).
+        follows: switch (json['manifest']) {
+          {'lists': final List lists} => lists.contains('follows'),
+          _ => false,
+        },
+      );
+    }
+    return null;
+  }
+
+  final int seq;
+  final int totalCount;
+  final String tip;
+  final int oldestChunk;
+  final bool follows;
+}
+
+/// A feed followed through a subscribed list (D42): which, and how to keep
+/// it or let the list go.
+class _ThroughList extends ConsumerWidget {
+  const _ThroughList({required this.feedId, required this.listId});
+
+  final int feedId;
+  final int listId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(feedListByIdProvider(listId)).value;
+    if (list == null) return const SizedBox.shrink();
+    final name = list.title.isEmpty ? 'a feed list' : list.title;
+    final lists = ref.read(listFollowerProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          leading: const Icon(Icons.list_alt),
+          title: Text('Followed through $name'),
+          subtitle: const Text(
+            "It's unfollowed if it leaves the list, or when you unsubscribe "
+            'from the list.',
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: () => lists.keepFollowing(feedId),
+                child: const Text('Keep following it yourself'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final ok =
+                      await showDialog<bool>(
+                        context: context,
+                        builder: (dialog) => AlertDialog(
+                          title: Text('Unsubscribe from $name?'),
+                          content: const Text(
+                            'Feeds you follow through it are unfollowed. '
+                            "Items you've starred are kept, and so are feeds "
+                            'you follow yourself.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(dialog).pop(false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.of(dialog).pop(true),
+                              child: const Text('Unsubscribe'),
+                            ),
+                          ],
+                        ),
+                      ) ??
+                      false;
+                  if (!ok) return;
+                  await lists.unsubscribe(listId);
+                  if (context.mounted) context.go(Routes.feeds);
+                },
+                child: const Text('Unsubscribe from the list'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

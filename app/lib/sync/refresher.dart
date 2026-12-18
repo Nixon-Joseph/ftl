@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../data/database.dart';
 import '../data/feed_writer.dart';
+import 'list_follower.dart';
 import 'loader.dart';
 
 /// Why a refresh runs (F3).
@@ -42,11 +43,15 @@ final class Refresher {
     required this.appVersion,
     DateTime Function()? clock,
     this.concurrency = 4,
+    this._lists,
   }) : _db = db,
        _clock = clock ?? DateTime.now,
        _writer = FeedWriter(db, clock: clock);
 
   final AppDatabase _db;
+
+  /// Subscribed feed lists, kept in step daily (D42).
+  final ListFollower? _lists;
   final FeedLoader _loader;
   final FeedWriter _writer;
   final DateTime Function() _clock;
@@ -75,6 +80,11 @@ final class Refresher {
   /// each is [RefreshResult.offline] and nothing is stored (F10). When some
   /// feeds answer, the others' connection failures are stored as failures.
   Future<Map<int, RefreshResult>> refreshAll(RefreshTrigger trigger) async {
+    try {
+      await _lists?.refreshLists();
+    } on Object {
+      // A list that can't be read keeps its feeds as they are.
+    }
     final due = (await _db.select(_db.feeds).get())
         .where((f) => isDue(f, trigger))
         .toList();
@@ -133,6 +143,13 @@ final class Refresher {
         lastModified: feed.lastModified,
       );
       switch (outcome) {
+        case LoadedList():
+          await _writer.saveFailure(
+            feedId: feed.id,
+            error: 'notAnsybl',
+            message: 'This address now serves a feed list, not a feed',
+          );
+          return RefreshResult.failed;
         case Loaded11(:final read):
           // The address now holds a 1.1 manifest: the feed moved on to 1.1
           // and is polled as one from now on.
@@ -165,6 +182,13 @@ final class Refresher {
                 feedId: feed.id,
                 error: kind.name,
                 message: reason,
+              );
+              return RefreshResult.failed;
+            case FeedIsList():
+              await _writer.saveFailure(
+                feedId: feed.id,
+                error: 'notAnsybl',
+                message: 'This address now serves a feed list, not a feed',
               );
               return RefreshResult.failed;
             case FeedIsRoot11():

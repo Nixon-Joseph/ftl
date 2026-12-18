@@ -47,6 +47,10 @@ final class FeedLoader {
     );
   }
 
+  /// Reads and checks the feed list at [url] (D42, ANSYBL-LIST §5).
+  Future<ListRead> readList11(Uri url) =>
+      _run11((reader) => reader.readList(url));
+
   /// Reads the sealed chunk [seq] of a followed 1.1 feed: **Load older**
   /// (F5).
   Future<Sync11> loadOlder11(FeedSync11 held, int seq) =>
@@ -77,6 +81,11 @@ final class FeedLoader {
         return LoadNotModified(finalUrl: finalUrl, permanentUrl: permanentUrl);
       case FetchOk(:final body, :final finalUrl):
         final checked = await _readAndCheck(body);
+        if (checked.result is FeedIsList) {
+          final read = await readList11(finalUrl);
+          if (read.failure case final failure?) return LoadFailed(failure);
+          return LoadedList(read);
+        }
         if (checked.result is FeedIsRoot11) {
           return switch (await follow11(finalUrl)) {
             final SyncChecked read => Loaded11(read),
@@ -191,6 +200,14 @@ final class Loaded11 extends LoadOutcome {
 
   /// Where the feed's manifest is: the address to store.
   Uri get url => Uri.parse('${read.state.feedRoot}/feed.ansybl');
+}
+
+/// A 1.1 feed list, read and checked against its publisher's key bundle
+/// (D42). Its sources are checked as they're followed.
+final class LoadedList extends LoadOutcome {
+  const LoadedList(this.read);
+
+  final ListRead read;
 }
 
 /// Nothing changed since the stored validators (a 304).

@@ -4,6 +4,549 @@
 //
 import 'package:drift/drift.dart';
 
+class FeedLists extends Table with TableInfo<FeedLists, FeedListsData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  FeedLists(this.attachedDatabase, [this._alias]);
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL UNIQUE',
+  );
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'\'',
+    defaultValue: const CustomExpression('\'\''),
+  );
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
+    'publisher',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<int> unlisted = GeneratedColumn<int>(
+    'unlisted',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (unlisted IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
+  late final GeneratedColumn<String> sourcesJson = GeneratedColumn<String>(
+    'sources_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+    defaultValue: const CustomExpression('\'[]\''),
+  );
+  late final GeneratedColumn<String> problemsJson = GeneratedColumn<String>(
+    'problems_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+    defaultValue: const CustomExpression('\'[]\''),
+  );
+  late final GeneratedColumn<int> addedAt = GeneratedColumn<int>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<int> lastFetchAt = GeneratedColumn<int>(
+    'last_fetch_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    url,
+    title,
+    description,
+    publisher,
+    fingerprint,
+    unlisted,
+    sourcesJson,
+    problemsJson,
+    addedAt,
+    lastFetchAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'feed_lists';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FeedListsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeedListsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      publisher: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}publisher'],
+      ),
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      ),
+      unlisted: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unlisted'],
+      )!,
+      sourcesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sources_json'],
+      )!,
+      problemsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}problems_json'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added_at'],
+      )!,
+      lastFetchAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_fetch_at'],
+      ),
+    );
+  }
+
+  @override
+  FeedLists createAlias(String alias) {
+    return FeedLists(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class FeedListsData extends DataClass implements Insertable<FeedListsData> {
+  final int id;
+  final String url;
+  final String title;
+  final String? description;
+  final String? publisher;
+  final String? fingerprint;
+  final int unlisted;
+  final String sourcesJson;
+  final String problemsJson;
+  final int addedAt;
+  final int? lastFetchAt;
+  const FeedListsData({
+    required this.id,
+    required this.url,
+    required this.title,
+    this.description,
+    this.publisher,
+    this.fingerprint,
+    required this.unlisted,
+    required this.sourcesJson,
+    required this.problemsJson,
+    required this.addedAt,
+    this.lastFetchAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['url'] = Variable<String>(url);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || publisher != null) {
+      map['publisher'] = Variable<String>(publisher);
+    }
+    if (!nullToAbsent || fingerprint != null) {
+      map['fingerprint'] = Variable<String>(fingerprint);
+    }
+    map['unlisted'] = Variable<int>(unlisted);
+    map['sources_json'] = Variable<String>(sourcesJson);
+    map['problems_json'] = Variable<String>(problemsJson);
+    map['added_at'] = Variable<int>(addedAt);
+    if (!nullToAbsent || lastFetchAt != null) {
+      map['last_fetch_at'] = Variable<int>(lastFetchAt);
+    }
+    return map;
+  }
+
+  FeedListsCompanion toCompanion(bool nullToAbsent) {
+    return FeedListsCompanion(
+      id: Value(id),
+      url: Value(url),
+      title: Value(title),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      publisher: publisher == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publisher),
+      fingerprint: fingerprint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fingerprint),
+      unlisted: Value(unlisted),
+      sourcesJson: Value(sourcesJson),
+      problemsJson: Value(problemsJson),
+      addedAt: Value(addedAt),
+      lastFetchAt: lastFetchAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastFetchAt),
+    );
+  }
+
+  factory FeedListsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeedListsData(
+      id: serializer.fromJson<int>(json['id']),
+      url: serializer.fromJson<String>(json['url']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String?>(json['description']),
+      publisher: serializer.fromJson<String?>(json['publisher']),
+      fingerprint: serializer.fromJson<String?>(json['fingerprint']),
+      unlisted: serializer.fromJson<int>(json['unlisted']),
+      sourcesJson: serializer.fromJson<String>(json['sourcesJson']),
+      problemsJson: serializer.fromJson<String>(json['problemsJson']),
+      addedAt: serializer.fromJson<int>(json['addedAt']),
+      lastFetchAt: serializer.fromJson<int?>(json['lastFetchAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'url': serializer.toJson<String>(url),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String?>(description),
+      'publisher': serializer.toJson<String?>(publisher),
+      'fingerprint': serializer.toJson<String?>(fingerprint),
+      'unlisted': serializer.toJson<int>(unlisted),
+      'sourcesJson': serializer.toJson<String>(sourcesJson),
+      'problemsJson': serializer.toJson<String>(problemsJson),
+      'addedAt': serializer.toJson<int>(addedAt),
+      'lastFetchAt': serializer.toJson<int?>(lastFetchAt),
+    };
+  }
+
+  FeedListsData copyWith({
+    int? id,
+    String? url,
+    String? title,
+    Value<String?> description = const Value.absent(),
+    Value<String?> publisher = const Value.absent(),
+    Value<String?> fingerprint = const Value.absent(),
+    int? unlisted,
+    String? sourcesJson,
+    String? problemsJson,
+    int? addedAt,
+    Value<int?> lastFetchAt = const Value.absent(),
+  }) => FeedListsData(
+    id: id ?? this.id,
+    url: url ?? this.url,
+    title: title ?? this.title,
+    description: description.present ? description.value : this.description,
+    publisher: publisher.present ? publisher.value : this.publisher,
+    fingerprint: fingerprint.present ? fingerprint.value : this.fingerprint,
+    unlisted: unlisted ?? this.unlisted,
+    sourcesJson: sourcesJson ?? this.sourcesJson,
+    problemsJson: problemsJson ?? this.problemsJson,
+    addedAt: addedAt ?? this.addedAt,
+    lastFetchAt: lastFetchAt.present ? lastFetchAt.value : this.lastFetchAt,
+  );
+  FeedListsData copyWithCompanion(FeedListsCompanion data) {
+    return FeedListsData(
+      id: data.id.present ? data.id.value : this.id,
+      url: data.url.present ? data.url.value : this.url,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      publisher: data.publisher.present ? data.publisher.value : this.publisher,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      unlisted: data.unlisted.present ? data.unlisted.value : this.unlisted,
+      sourcesJson: data.sourcesJson.present
+          ? data.sourcesJson.value
+          : this.sourcesJson,
+      problemsJson: data.problemsJson.present
+          ? data.problemsJson.value
+          : this.problemsJson,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      lastFetchAt: data.lastFetchAt.present
+          ? data.lastFetchAt.value
+          : this.lastFetchAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedListsData(')
+          ..write('id: $id, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('publisher: $publisher, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('unlisted: $unlisted, ')
+          ..write('sourcesJson: $sourcesJson, ')
+          ..write('problemsJson: $problemsJson, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('lastFetchAt: $lastFetchAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    url,
+    title,
+    description,
+    publisher,
+    fingerprint,
+    unlisted,
+    sourcesJson,
+    problemsJson,
+    addedAt,
+    lastFetchAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeedListsData &&
+          other.id == this.id &&
+          other.url == this.url &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.publisher == this.publisher &&
+          other.fingerprint == this.fingerprint &&
+          other.unlisted == this.unlisted &&
+          other.sourcesJson == this.sourcesJson &&
+          other.problemsJson == this.problemsJson &&
+          other.addedAt == this.addedAt &&
+          other.lastFetchAt == this.lastFetchAt);
+}
+
+class FeedListsCompanion extends UpdateCompanion<FeedListsData> {
+  final Value<int> id;
+  final Value<String> url;
+  final Value<String> title;
+  final Value<String?> description;
+  final Value<String?> publisher;
+  final Value<String?> fingerprint;
+  final Value<int> unlisted;
+  final Value<String> sourcesJson;
+  final Value<String> problemsJson;
+  final Value<int> addedAt;
+  final Value<int?> lastFetchAt;
+  const FeedListsCompanion({
+    this.id = const Value.absent(),
+    this.url = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.unlisted = const Value.absent(),
+    this.sourcesJson = const Value.absent(),
+    this.problemsJson = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.lastFetchAt = const Value.absent(),
+  });
+  FeedListsCompanion.insert({
+    this.id = const Value.absent(),
+    required String url,
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.unlisted = const Value.absent(),
+    this.sourcesJson = const Value.absent(),
+    this.problemsJson = const Value.absent(),
+    required int addedAt,
+    this.lastFetchAt = const Value.absent(),
+  }) : url = Value(url),
+       addedAt = Value(addedAt);
+  static Insertable<FeedListsData> custom({
+    Expression<int>? id,
+    Expression<String>? url,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? publisher,
+    Expression<String>? fingerprint,
+    Expression<int>? unlisted,
+    Expression<String>? sourcesJson,
+    Expression<String>? problemsJson,
+    Expression<int>? addedAt,
+    Expression<int>? lastFetchAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (url != null) 'url': url,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (publisher != null) 'publisher': publisher,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (unlisted != null) 'unlisted': unlisted,
+      if (sourcesJson != null) 'sources_json': sourcesJson,
+      if (problemsJson != null) 'problems_json': problemsJson,
+      if (addedAt != null) 'added_at': addedAt,
+      if (lastFetchAt != null) 'last_fetch_at': lastFetchAt,
+    });
+  }
+
+  FeedListsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? url,
+    Value<String>? title,
+    Value<String?>? description,
+    Value<String?>? publisher,
+    Value<String?>? fingerprint,
+    Value<int>? unlisted,
+    Value<String>? sourcesJson,
+    Value<String>? problemsJson,
+    Value<int>? addedAt,
+    Value<int?>? lastFetchAt,
+  }) {
+    return FeedListsCompanion(
+      id: id ?? this.id,
+      url: url ?? this.url,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      publisher: publisher ?? this.publisher,
+      fingerprint: fingerprint ?? this.fingerprint,
+      unlisted: unlisted ?? this.unlisted,
+      sourcesJson: sourcesJson ?? this.sourcesJson,
+      problemsJson: problemsJson ?? this.problemsJson,
+      addedAt: addedAt ?? this.addedAt,
+      lastFetchAt: lastFetchAt ?? this.lastFetchAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (publisher.present) {
+      map['publisher'] = Variable<String>(publisher.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (unlisted.present) {
+      map['unlisted'] = Variable<int>(unlisted.value);
+    }
+    if (sourcesJson.present) {
+      map['sources_json'] = Variable<String>(sourcesJson.value);
+    }
+    if (problemsJson.present) {
+      map['problems_json'] = Variable<String>(problemsJson.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<int>(addedAt.value);
+    }
+    if (lastFetchAt.present) {
+      map['last_fetch_at'] = Variable<int>(lastFetchAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedListsCompanion(')
+          ..write('id: $id, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('publisher: $publisher, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('unlisted: $unlisted, ')
+          ..write('sourcesJson: $sourcesJson, ')
+          ..write('problemsJson: $problemsJson, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('lastFetchAt: $lastFetchAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Feeds extends Table with TableInfo<Feeds, FeedsData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -215,6 +758,14 @@ class Feeds extends Table with TableInfo<Feeds, FeedsData> {
         requiredDuringInsert: false,
         $customConstraints: 'NULL',
       );
+  late final GeneratedColumn<int> listId = GeneratedColumn<int>(
+    'list_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL REFERENCES feed_lists(id) ON DELETE SET NULL',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -242,6 +793,7 @@ class Feeds extends Table with TableInfo<Feeds, FeedsData> {
     failureCount,
     nextAttemptAt,
     unsupportedByAppVersion,
+    listId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -354,6 +906,10 @@ class Feeds extends Table with TableInfo<Feeds, FeedsData> {
         DriftSqlType.string,
         data['${effectivePrefix}unsupported_by_app_version'],
       ),
+      listId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}list_id'],
+      ),
     );
   }
 
@@ -392,6 +948,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
   final int failureCount;
   final int? nextAttemptAt;
   final String? unsupportedByAppVersion;
+  final int? listId;
   const FeedsData({
     required this.id,
     required this.url,
@@ -418,6 +975,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
     required this.failureCount,
     this.nextAttemptAt,
     this.unsupportedByAppVersion,
+    this.listId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -485,6 +1043,9 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
         unsupportedByAppVersion,
       );
     }
+    if (!nullToAbsent || listId != null) {
+      map['list_id'] = Variable<int>(listId);
+    }
     return map;
   }
 
@@ -549,6 +1110,9 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
       unsupportedByAppVersion: unsupportedByAppVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(unsupportedByAppVersion),
+      listId: listId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(listId),
     );
   }
 
@@ -585,6 +1149,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
       unsupportedByAppVersion: serializer.fromJson<String?>(
         json['unsupportedByAppVersion'],
       ),
+      listId: serializer.fromJson<int?>(json['listId']),
     );
   }
   @override
@@ -618,6 +1183,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
       'unsupportedByAppVersion': serializer.toJson<String?>(
         unsupportedByAppVersion,
       ),
+      'listId': serializer.toJson<int?>(listId),
     };
   }
 
@@ -647,6 +1213,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
     int? failureCount,
     Value<int?> nextAttemptAt = const Value.absent(),
     Value<String?> unsupportedByAppVersion = const Value.absent(),
+    Value<int?> listId = const Value.absent(),
   }) => FeedsData(
     id: id ?? this.id,
     url: url ?? this.url,
@@ -681,6 +1248,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
     unsupportedByAppVersion: unsupportedByAppVersion.present
         ? unsupportedByAppVersion.value
         : this.unsupportedByAppVersion,
+    listId: listId.present ? listId.value : this.listId,
   );
   FeedsData copyWithCompanion(FeedsCompanion data) {
     return FeedsData(
@@ -735,6 +1303,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
       unsupportedByAppVersion: data.unsupportedByAppVersion.present
           ? data.unsupportedByAppVersion.value
           : this.unsupportedByAppVersion,
+      listId: data.listId.present ? data.listId.value : this.listId,
     );
   }
 
@@ -765,7 +1334,8 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
           ..write('lastErrorMessage: $lastErrorMessage, ')
           ..write('failureCount: $failureCount, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('unsupportedByAppVersion: $unsupportedByAppVersion')
+          ..write('unsupportedByAppVersion: $unsupportedByAppVersion, ')
+          ..write('listId: $listId')
           ..write(')'))
         .toString();
   }
@@ -797,6 +1367,7 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
     failureCount,
     nextAttemptAt,
     unsupportedByAppVersion,
+    listId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -826,7 +1397,8 @@ class FeedsData extends DataClass implements Insertable<FeedsData> {
           other.lastErrorMessage == this.lastErrorMessage &&
           other.failureCount == this.failureCount &&
           other.nextAttemptAt == this.nextAttemptAt &&
-          other.unsupportedByAppVersion == this.unsupportedByAppVersion);
+          other.unsupportedByAppVersion == this.unsupportedByAppVersion &&
+          other.listId == this.listId);
 }
 
 class FeedsCompanion extends UpdateCompanion<FeedsData> {
@@ -855,6 +1427,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
   final Value<int> failureCount;
   final Value<int?> nextAttemptAt;
   final Value<String?> unsupportedByAppVersion;
+  final Value<int?> listId;
   const FeedsCompanion({
     this.id = const Value.absent(),
     this.url = const Value.absent(),
@@ -881,6 +1454,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
     this.failureCount = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.unsupportedByAppVersion = const Value.absent(),
+    this.listId = const Value.absent(),
   });
   FeedsCompanion.insert({
     this.id = const Value.absent(),
@@ -908,6 +1482,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
     this.failureCount = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.unsupportedByAppVersion = const Value.absent(),
+    this.listId = const Value.absent(),
   }) : url = Value(url),
        addedAt = Value(addedAt);
   static Insertable<FeedsData> custom({
@@ -936,6 +1511,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
     Expression<int>? failureCount,
     Expression<int>? nextAttemptAt,
     Expression<String>? unsupportedByAppVersion,
+    Expression<int>? listId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -964,6 +1540,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
       if (unsupportedByAppVersion != null)
         'unsupported_by_app_version': unsupportedByAppVersion,
+      if (listId != null) 'list_id': listId,
     });
   }
 
@@ -993,6 +1570,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
     Value<int>? failureCount,
     Value<int?>? nextAttemptAt,
     Value<String?>? unsupportedByAppVersion,
+    Value<int?>? listId,
   }) {
     return FeedsCompanion(
       id: id ?? this.id,
@@ -1021,6 +1599,7 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
       unsupportedByAppVersion:
           unsupportedByAppVersion ?? this.unsupportedByAppVersion,
+      listId: listId ?? this.listId,
     );
   }
 
@@ -1104,6 +1683,9 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
         unsupportedByAppVersion.value,
       );
     }
+    if (listId.present) {
+      map['list_id'] = Variable<int>(listId.value);
+    }
     return map;
   }
 
@@ -1134,7 +1716,8 @@ class FeedsCompanion extends UpdateCompanion<FeedsData> {
           ..write('lastErrorMessage: $lastErrorMessage, ')
           ..write('failureCount: $failureCount, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('unsupportedByAppVersion: $unsupportedByAppVersion')
+          ..write('unsupportedByAppVersion: $unsupportedByAppVersion, ')
+          ..write('listId: $listId')
           ..write(')'))
         .toString();
   }
@@ -3396,6 +3979,7 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStatesData> {
 
 class DatabaseAtV3 extends GeneratedDatabase {
   DatabaseAtV3(QueryExecutor e) : super(e);
+  late final FeedLists feedLists = FeedLists(this);
   late final Feeds feeds = Feeds(this);
   late final FeedKeys feedKeys = FeedKeys(this);
   late final Items items = Items(this);
@@ -3418,6 +4002,7 @@ class DatabaseAtV3 extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    feedLists,
     feeds,
     feedKeys,
     items,
@@ -3429,6 +4014,13 @@ class DatabaseAtV3 extends GeneratedDatabase {
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'feed_lists',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('feeds', kind: UpdateKind.update)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'feeds',

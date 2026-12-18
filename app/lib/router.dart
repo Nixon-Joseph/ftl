@@ -43,8 +43,18 @@ GoRouter createRouter() {
         builder: (context, state) =>
             ItemScreen(id: int.parse(state.pathParameters['id']!)),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => HomeShell(shell: shell),
+        // Tabs stay alive in an IndexedStack. Hidden ones have no heroes: a
+        // snack bar shows in every tab's Scaffold, and two of its heroes
+        // break page transitions.
+        navigatorContainerBuilder: (context, shell, children) => IndexedStack(
+          index: shell.currentIndex,
+          children: [
+            for (final (i, child) in children.indexed)
+              HeroMode(enabled: i == shell.currentIndex, child: child),
+          ],
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

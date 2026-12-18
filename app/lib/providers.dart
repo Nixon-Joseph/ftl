@@ -19,6 +19,8 @@ import 'router.dart';
 import 'share.dart';
 import 'sync/loader.dart';
 import 'sync/refresher.dart';
+import 'trust/labels.dart';
+import 'trust/trusted_keys.dart';
 
 /// The app's single database. Tests override it with an in-memory one.
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -174,3 +176,13 @@ final sharerProvider =
         );
       },
     );
+
+/// The keys FTL trusts, for item labels (F7, D12).
+final trustedKeysProvider = StreamProvider<TrustedKeys>(
+  (ref) => watchTrustedKeys(ref.watch(databaseProvider)),
+);
+
+/// One item's label, recomputed when feeds are followed or unfollowed;
+/// null until the trusted keys are read, so no wrong label flashes.
+ItemLabel? labelOf(WidgetRef ref, Item item) =>
+    ref.watch(trustedKeysProvider).value?.labelOf(item);

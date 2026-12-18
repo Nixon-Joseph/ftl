@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ansybl/ansybl.dart' show SignatureStatus, supportedVersions;
@@ -726,6 +727,99 @@ void main() {
           'Third: Markdown with an image',
         ),
       ]);
+      await h.finish();
+    });
+  });
+
+  group('labels (F7, D12)', () {
+    const personal = 'https://develgame.example/personal.ansybl';
+    const project = 'https://develgame.example/project.ansybl';
+
+    String dev(String which) => File(
+      '../packages/ansybl/test/fixtures/1.0/develgame-$which-2026-12-16.ansybl',
+    ).readAsStringSync();
+
+    Future<void> follow(Harness h, String url) async {
+      await h.addViaScreen(url);
+      await h.tester.ensureVisible(find.text('Follow'));
+      await h.settle();
+      await h.tester.tap(find.text('Follow'));
+      await h.settle();
+      await h.tester.pump(const Duration(seconds: 5));
+      await h.settle();
+    }
+
+    testWidgets('following the feed that owns a key verifies its items', (
+      tester,
+    ) async {
+      // Tall enough for both feeds' items in All, without scrolling.
+      tester.view.physicalSize = const Size(800, 2400);
+      addTearDown(tester.view.reset);
+      final h = Harness(tester);
+      h.web.pages[personal] = dev('personal');
+      h.web.pages[project] = dev('project');
+      await h.pump();
+      await follow(h, personal);
+
+      await tester.tap(tab('All'));
+      await h.settle();
+      final welcome = find.text('Welcome everyone!');
+      expect(welcome, findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            "Welcome everyone!.*Signed by a key FTL doesn't recognise",
+            dotAll: true,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(welcome);
+      await h.settle();
+      expect(find.text('by DevelGame (unconfirmed)'), findsOneWidget);
+      expect(
+        find.text("Signed by a key FTL doesn't recognise"),
+        findsOneWidget,
+      );
+      await tester.pageBack();
+      await h.settle();
+
+      // Follow DevelGame's own feed: its key is now one FTL trusts.
+      await tester.tap(tab('Feeds'));
+      await h.settle();
+      await follow(h, project);
+      await tester.tap(tab('All'));
+      await h.settle();
+      expect(welcome, findsNWidgets(2), reason: 'once from each feed');
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Welcome everyone!.*Verified', dotAll: true),
+        ),
+        findsNWidgets(2),
+      );
+
+      await tester.tap(welcome.first);
+      await h.settle();
+      expect(find.text('by DevelGame'), findsOneWidget);
+      expect(find.text('Verified'), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets("a changed item says its signature doesn't match", (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('changed-body.ansybl');
+      await h.pump();
+      await follow(h, feedUrl);
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      expect(
+        find.bySemanticsLabel(RegExp("Signature doesn't match")),
+        findsWidgets,
+      );
+      expect(find.bySemanticsLabel(RegExp('Verified')), findsWidgets);
       await h.finish();
     });
   });

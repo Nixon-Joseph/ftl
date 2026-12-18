@@ -38,6 +38,7 @@ class World {
         parses++;
         return readAndCheck(body);
       },
+      run11: runHere11(FeedClient(client: client, userAgent: 'test')),
     );
     refresher = Refresher(
       db: db,

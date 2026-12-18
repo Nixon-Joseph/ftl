@@ -18,6 +18,7 @@ import 'data/settings_store.dart';
 import 'images/image_store.dart';
 import 'router.dart';
 import 'share.dart';
+import 'sync/list_follower.dart';
 import 'sync/loader.dart';
 import 'sync/refresher.dart';
 import 'trust/labels.dart';
@@ -62,6 +63,15 @@ const userAgent = 'FTL (+https://github.com/Nixon-Joseph/ftl)';
 final feedLoaderProvider = Provider<FeedLoader>(
   (ref) => FeedLoader(
     FeedClient(client: ref.watch(httpClientProvider), userAgent: userAgent),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final listFollowerProvider = Provider<ListFollower>(
+  (ref) => ListFollower(
+    db: ref.watch(databaseProvider),
+    loader: ref.watch(feedLoaderProvider),
+    clock: ref.watch(clockProvider),
   ),
 );
 
@@ -80,6 +90,7 @@ final refresherProvider = FutureProvider<Refresher>(
     loader: ref.watch(feedLoaderProvider),
     appVersion: await ref.watch(appVersionProvider.future),
     clock: ref.watch(clockProvider),
+    lists: ref.watch(listFollowerProvider),
   ),
 );
 
@@ -106,6 +117,22 @@ final unreadOnlyProvider = StreamProvider<bool>(
 );
 
 /// One feed, by id.
+/// The chunk **Load older** reads next for a 1.1 feed; null when there's
+/// none (F5).
+final olderChunkProvider = StreamProvider.family<int?, int>(
+  (ref, feedId) => ref.watch(itemStoreProvider).watchOlderChunk(feedId),
+);
+
+/// A 1.1 feed's state from its last refresh; null for a 1.0 feed.
+final syncStateProvider = StreamProvider.family<SyncState?, int>(
+  (ref, feedId) => ref.watch(feedStoreProvider).watchSyncState(feedId),
+);
+
+/// A subscribed feed list (D42); null once it's gone.
+final feedListByIdProvider = StreamProvider.family<FeedList?, int>(
+  (ref, id) => ref.watch(feedStoreProvider).watchList(id),
+);
+
 final feedProvider = StreamProvider.family<Feed?, int>(
   (ref, feedId) => ref.watch(itemStoreProvider).watchFeed(feedId),
 );
@@ -166,6 +193,12 @@ final imageCachedProvider = FutureProvider.family<bool, Uri>(
 /// Every starred item, newest first, of followed feeds or not (F9, D14).
 final starredItemsProvider = StreamProvider<List<ItemEntry>>(
   (ref) => ref.watch(itemStoreProvider).watchItems(starredOnly: true),
+);
+
+/// Starred items their publisher has removed since, for the note in
+/// Starred (F5).
+final removedStarredProvider = StreamProvider<int>(
+  (ref) => ref.watch(itemStoreProvider).watchRemovedStarred(),
 );
 
 /// Sends text through Android's share sheet. Tests override it.

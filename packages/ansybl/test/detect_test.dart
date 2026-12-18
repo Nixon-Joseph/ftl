@@ -91,8 +91,20 @@ void main() {
         'version': 'https://ansybl.org/version/1.1',
       });
       expect(info.shape, DocumentShape.manifest);
-      expect(info.support, Support.none);
+      expect(info.support, Support.full);
       expect(info.declared, const AnsyblVersion(1, 1));
+    });
+
+    test('a manifest of a newer 1.x is read as 1.1; of 2.0, not at all', () {
+      Support support(String v) =>
+          detectVersion({'type': 'feed_manifest', 'version': v}).support;
+      expect(support('https://ansybl.org/version/1.2'), Support.partial);
+      expect(support('2.0'), Support.none);
+      expect(
+        detectVersion({'type': 'feed_manifest'}).support,
+        Support.full,
+        reason: 'a manifest with no version is taken as 1.1',
+      );
     });
 
     test("the spec's example manifest is a 1.1 manifest", () {
@@ -102,6 +114,15 @@ void main() {
       final info = detectVersion(jsonDecode(manifest));
       expect(info.shape, DocumentShape.manifest);
       expect(info.declared, const AnsyblVersion(1, 1));
+    });
+
+    test('a 1.1 feed list is recognised by its type (LIST §2)', () {
+      final info = detectVersion({
+        'type': 'feed_list',
+        'version': 'https://ansybl.org/version/1.1',
+      });
+      expect(info.shape, DocumentShape.list);
+      expect(info.support, Support.full);
     });
 
     test('anything else is not an Ansybl document', () {

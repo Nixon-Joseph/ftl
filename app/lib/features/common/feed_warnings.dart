@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/feed_store.dart';
+import '../../trust/integrity.dart';
 import '../add/messages.dart';
 import 'version_messages.dart';
 
@@ -13,6 +14,15 @@ String warningText(FeedListEntry entry, FeedWarning w) => switch (w) {
     "This feed's key has changed. Its new items are labelled as "
         "signed by a key FTL doesn't recognise until you trust "
         'the new key.',
+  FeedWarning.history => historyWarning(entry.problems),
+  FeedWarning.rotated =>
+    "This feed's identity key changed. Its old and new key bundles both "
+        'confirm it, so FTL follows the new key: its items are checked '
+        'against it from now on.',
+  FeedWarning.moveRefused =>
+    'This feed says it moved to ${entry.notice?['to']}, but FTL won\'t '
+        'follow: ${entry.notice?['reason'] ?? 'it may not be the same publisher'}. '
+        'FTL keeps reading it at its old address.',
   FeedWarning.unsupported => noSupportMessage(entry.feed.versionText),
   FeedWarning.failing =>
     "Hasn't refreshed for over a day: "

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import 'database.dart';
@@ -61,6 +63,44 @@ final class ItemStore {
       ],
     );
   }
+
+  /// How many starred items their publisher has removed since (F5): they
+  /// leave Starred, and a note there says so.
+  Stream<int> watchRemovedStarred() {
+    final count = _db.items.id.count();
+    return (_db.selectOnly(_db.items)
+          ..addColumns([count])
+          ..where(
+            _db.items.starred.equals(true) &
+                _db.items.removedByPublisher.equals(true),
+          ))
+        .map((row) => row.read(count) ?? 0)
+        .watchSingle();
+  }
+
+  /// Dismisses the note: unstars the removed items, which takes them, and
+  /// a feed no longer followed kept only for them, away (D14).
+  Future<void> dismissRemovedStarred() async {
+    final removed =
+        await (_db.select(_db.items)..where(
+              (i) => i.starred.equals(true) & i.removedByPublisher.equals(true),
+            ))
+            .get();
+    for (final item in removed) {
+      await setStarred(item.id, starred: false);
+    }
+  }
+
+  /// The chunk **Load older** reads next for a 1.1 feed: the one before
+  /// the oldest held; null when there's none, or for a 1.0 feed (F5).
+  Stream<int?> watchOlderChunk(int feedId) =>
+      (_db.select(
+        _db.syncStates,
+      )..where((s) => s.feedId.equals(feedId))).watchSingleOrNull().map((row) {
+        if (row == null) return null;
+        final oldest = (jsonDecode(row.stateJson) as Map)['oldest_seq'];
+        return oldest is int && oldest > 0 ? oldest - 1 : null;
+      });
 
   /// One item with its feed, kept up to date; null once it's gone.
   Stream<ItemEntry?> watchItem(int id) {

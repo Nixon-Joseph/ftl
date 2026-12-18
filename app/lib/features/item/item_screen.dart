@@ -159,6 +159,9 @@ class _ItemBody extends ConsumerWidget {
     ];
     final tags = item.tags;
     final counts = item.interactions;
+    // A 1.1 item is signed whole: no field of it is "not covered by the
+    // signature" (D41).
+    final signedWhole = item.guid != null;
     final edited =
         item.modified != null &&
         (item.published == null ||
@@ -215,6 +218,7 @@ class _ItemBody extends ConsumerWidget {
             _Unsigned(
               'Edited ${_fullDate(context, item.modified!)}',
               note: 'the edit date',
+              signed: signedWhole,
             ),
           if (label != null) ...[
             const SizedBox(height: 12),
@@ -275,7 +279,9 @@ class _ItemBody extends ConsumerWidget {
                     if (a.sizeInBytes != null) formatBytes(a.sizeInBytes!),
                   ].join(' · '),
                   if (a.unsignedDetails.isNotEmpty)
-                    '${a.unsignedDetails} · not covered by the signature',
+                    signedWhole
+                        ? a.unsignedDetails
+                        : '${a.unsignedDetails} · not covered by the signature',
                 ].join('\n'),
                 uri: a.url,
               ),
@@ -287,7 +293,7 @@ class _ItemBody extends ConsumerWidget {
               runSpacing: 4,
               children: [for (final t in tags) Chip(label: Text('#$t'))],
             ),
-            const _Unsigned(null, note: 'tags'),
+            if (!signedWhole) const _Unsigned(null, note: 'tags'),
           ],
           if (counts != null) ...[
             const SizedBox(height: 24),
@@ -299,7 +305,7 @@ class _ItemBody extends ConsumerWidget {
                 _Count(counts.shares, 'share', 'shares', counts.sharesUrl),
               ],
             ),
-            const _Unsigned(null, note: 'counts'),
+            if (!signedWhole) const _Unsigned(null, note: 'counts'),
           ],
         ],
       ),
@@ -320,15 +326,24 @@ String _fullDate(BuildContext context, DateTime time) {
 /// A field the signature doesn't cover, marked as such (F7): anyone could
 /// have changed it without the check noticing.
 class _Unsigned extends StatelessWidget {
-  const _Unsigned(this.text, {required this.note});
+  const _Unsigned(this.text, {required this.note, this.signed = false});
 
   final String? text;
   final String note;
+
+  /// Covered after all, in a 1.1 item: [text] is shown plainly.
+  final bool signed;
 
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    if (signed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(text ?? '', style: style),
+      );
+    }
     final remark = 'Not covered by the signature';
     return Padding(
       padding: const EdgeInsets.only(top: 4),

@@ -8,6 +8,8 @@ import '../v1_0/check.dart' show SignatureStatus;
 import 'check.dart';
 import 'chunk.dart';
 import 'hash.dart';
+import 'list.dart';
+import 'move.dart';
 import 'signing.dart';
 import 'walker.dart';
 
@@ -145,6 +147,36 @@ final class SyncFailed extends Sync11 {
 
   final String path;
   final FetchFailed failure;
+}
+
+/// What checking a followed feed's announced move came to (ANSYBL-CORE
+/// §9): whether to follow it, and the new feed root read when it is.
+final class MoveChecked {
+  const MoveChecked({required this.decision, this.target, this.failure});
+
+  final MoveDecision decision;
+
+  /// The new feed root's first fetch, when [MoveDecision.follow].
+  final SyncChecked? target;
+
+  /// The new feed root couldn't be fetched: try again later.
+  final SyncFailed? failure;
+}
+
+/// A feed list read and checked against its publisher's key bundle
+/// (ANSYBL-LIST §5 step 1).
+final class ListRead {
+  const ListRead({required this.url, required this.check, this.failure});
+
+  /// Where the list was read, after redirects. For an unlisted list this
+  /// address is the secret: never shown to others (ANSYBL-LIST §3.2).
+  final Uri url;
+
+  /// The list's check: use it only when [FeedListCheck.ok].
+  final FeedListCheck check;
+
+  /// The list or its publisher's key bundle couldn't be fetched.
+  final FetchFailed? failure;
 }
 
 class _Abort implements Exception {
@@ -298,6 +330,7 @@ final class FeedReader11 {
       return switch (version.shape) {
         DocumentShape.feedDocument => SyncIsFeed10(text),
         DocumentShape.manifest => null,
+        DocumentShape.list => SyncNotAFeed(version),
         DocumentShape.unknown => SyncNotAFeed(version),
       };
     } on FormatException {
@@ -744,6 +777,180 @@ final class FeedReader11 {
       movedTo: movedTo ?? walker.movedTo,
       manifest: manifest,
     );
+  }
+
+  /// Reads the feed list at [url] and checks it against the key bundle at
+  /// its `publisher` (ANSYBL-LIST §5 step 1). Each source is checked only
+  /// when it's read: its fingerprint must be the one the list gives.
+  Future<ListRead> readList(Uri url) async {
+    const empty = FeedListCheck(problems: [], sources: []);
+    final fetched = await client.fetchBytes(url);
+    if (fetched case BytesFailed(:final failure)) {
+      return ListRead(url: url, check: empty, failure: failure);
+    }
+    if (fetched is! BytesOk) {
+      return ListRead(
+        url: url,
+        check: const FeedListCheck(
+          problems: [Problem(ProblemKind.missing, 'list', 'is missing')],
+          sources: [],
+        ),
+      );
+    }
+    final list = _decode(fetched.bytes);
+    final publisher = list?['publisher'];
+    if (list == null || publisher is! String) {
+      return ListRead(
+        url: fetched.finalUrl,
+        check: const FeedListCheck(
+          problems: [
+            Problem(ProblemKind.structure, 'list', 'has no publisher'),
+          ],
+          sources: [],
+        ),
+      );
+    }
+    final bundleUrl = _url(Uri.parse(publisher), 'keys.ansybl');
+    final bundleFetched = await client.fetchBytes(bundleUrl);
+    if (bundleFetched case BytesFailed(:final failure)) {
+      return ListRead(url: fetched.finalUrl, check: empty, failure: failure);
+    }
+    final bundle = bundleFetched is BytesOk
+        ? _decode(bundleFetched.bytes)
+        : null;
+    return ListRead(
+      url: fetched.finalUrl,
+      check: await checkFeedList11(list, bundle ?? const {}),
+    );
+  }
+
+  /// Checks the move a followed feed announces, in its manifest's
+  /// `moved_to` or a `moved` entry (ANSYBL-CORE §9): the old root as it is
+  /// now, then the new root's key bundle and manifest, decided by
+  /// [resolveMove]. When it's to be followed, the new root is read as on a
+  /// first fetch, with [history]. `null` when no move is announced, or a
+  /// fetch of the old root fails.
+  Future<MoveChecked?> checkMove(
+    FeedSync11 held, {
+    int history = 100,
+    DateTime? now,
+  }) async {
+    Future<FeedRootCheck> check(Uri root) => checkFeedRoot11(
+      (path) async => (await _get(root, path))?.bytes,
+      feedRoot: root,
+      history: 0,
+    );
+    final FeedRootCheck from;
+    try {
+      from = await check(held.feedRoot);
+    } on _Abort {
+      return null;
+    }
+    final to = from.movedTo;
+    if (to == null || from.key?.encoded != held.identity) return null;
+    final FeedRootCheck target;
+    try {
+      target = await check(feedRootOfManifest(to));
+    } on _Abort catch (e) {
+      return MoveChecked(
+        decision: MoveDecision(
+          kind: MoveKind.move,
+          to: to,
+          follow: false,
+          reason: "The new address couldn't be fetched",
+        ),
+        failure: e.result,
+      );
+    }
+    final decision = resolveMove(from, target);
+    if (!decision.follow) return MoveChecked(decision: decision);
+    return switch (await follow(Uri.parse(to), history: history, now: now)) {
+      final SyncChecked read => MoveChecked(decision: decision, target: read),
+      final SyncFailed failed => MoveChecked(
+        decision: decision,
+        failure: failed,
+      ),
+      _ => MoveChecked(
+        decision: MoveDecision(
+          kind: decision.kind,
+          to: to,
+          follow: false,
+          reason: 'The new address no longer holds the feed',
+        ),
+      ),
+    };
+  }
+
+  /// Reads the sealed chunk [seq], older than any held: **Load older**
+  /// (FTL's F5, ANSYBL-CHUNK §10.1). The index is fetched and its signature
+  /// checked; the chunk must start where the index says chunk `seq - 1`
+  /// ended, and end where it says this one does, so it joins on to the
+  /// chain checked before. [held] is returned as it is: older entries
+  /// don't move the state on.
+  Future<Sync11> loadOlder(FeedSync11 held, int seq) async {
+    final problems = <Problem>[];
+    void fail(ProblemKind kind, String where, String message) =>
+        problems.add(Problem(kind, where, message));
+    SyncChecked done([List<Entry11> entries = const []]) =>
+        SyncChecked(state: held, entries: entries, problems: problems);
+    try {
+      const indexPath = 'posts/index.ansybl';
+      final key = held.key;
+      final index = await _getJson(held.feedRoot, indexPath, fail);
+      if (index == null) return done();
+      await _verify(index, key, indexPath, fail);
+      final record = _record(index, seq);
+      final before = seq == 0 ? zeroHash : _record(index, seq - 1)?['tip'];
+      if (seq < 0 || record == null || before is! String) {
+        fail(ProblemKind.chunkIndex, indexPath, "doesn't list chunk $seq");
+        return done();
+      }
+
+      final path = chunkPath('posts', seq);
+      final got = await _get(held.feedRoot, path);
+      if (got == null) {
+        fail(ProblemKind.missing, path, 'is missing');
+        return done();
+      }
+      final walker = ChainWalker(
+        key: key,
+        type: 'posts',
+        fail: fail,
+        held: held.posts.lineHashes,
+        tip: before,
+      );
+      final chunk = parseChunk(got.bytes);
+      final lines = walker.readable(chunk, path);
+      if (lines.isEmpty) {
+        fail(ProblemKind.structure, path, 'first line is not a chunk_header');
+        return done();
+      }
+      await walker.header(lines.first, path, seq);
+      final rest = lines.skip(1).toList();
+      final sealLine =
+          rest.isNotEmpty && rest.last.object!['type'] == 'chunk_seal'
+          ? rest.removeLast()
+          : null;
+      final entries = <Entry11>[
+        for (final line in rest) await walker.entry(line, path, seq),
+      ];
+      if (sealLine == null) {
+        fail(ProblemKind.seal, path, "is an older chunk but isn't sealed");
+      } else {
+        await walker.seal(
+          sealLine,
+          path,
+          seq,
+          size: rest.isEmpty ? lines.first.end : rest.last.end,
+          chunkEntries: entries,
+          indexPath: indexPath,
+          listed: record,
+        );
+      }
+      return done(entries);
+    } on _Abort catch (e) {
+      return e.result;
+    }
   }
 
   /// After new signed rewrite records (CHUNK §9.2): every chunk from the

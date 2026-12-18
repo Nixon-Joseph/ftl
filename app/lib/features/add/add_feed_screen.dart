@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../sync/list_follower.dart';
+import '../../trust/integrity.dart';
 import '../../trust/labels.dart';
 import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
@@ -69,12 +71,22 @@ class _AddFeedScreenState extends ConsumerState<AddFeedScreen> {
     final state = ref.watch(addFeedProvider);
     ref.listen(addFeedProvider, (_, next) {
       if (next is AddFollowed) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Following ${next.title}')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              next.feedId < 0
+                  ? 'Subscribed to ${next.title}'
+                  : 'Following ${next.title}',
+            ),
+          ),
+        );
         context.pop();
       }
     });
-    final busy = state is AddLoading || state is AddFollowing;
+    final busy =
+        state is AddLoading ||
+        state is AddFollowing ||
+        (state is AddListPreview && state.busy);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Add feed')),
@@ -138,9 +150,93 @@ class _AddFeedScreenState extends ConsumerState<AddFeedScreen> {
               onFollow: () => ref.read(addFeedProvider.notifier).follow(),
             ),
             AddFollowing(:final preview) => _PreviewCard(preview: preview),
+            AddListPreview() => _ListCard(state: state),
             AddFollowed() => const SizedBox.shrink(),
           },
         ],
+      ),
+    );
+  }
+}
+
+/// A feed list (D42): what it is, **Subscribe**, and each source with its
+/// own **Follow**, as a directory. An unlisted list's address is never
+/// shown, and it's never called private (ANSYBL-LIST §3.2).
+class _ListCard extends ConsumerWidget {
+  const _ListCard({required this.state});
+
+  final AddListPreview state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final check = state.read.check;
+    final controller = ref.read(addFeedProvider.notifier);
+    final n = check.sources.length;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(check.title ?? 'Feed list', style: theme.textTheme.titleLarge),
+            Text(
+              'Feed list · $n ${n == 1 ? 'feed' : 'feeds'}'
+              '${check.unlisted ? ' · unlisted: shared by link' : ''}',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (check.description case final d? when d.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(d),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              'Subscribe to follow every feed on it, kept in step as the '
+              'list changes, or follow feeds one by one.',
+              style: theme.textTheme.bodySmall,
+            ),
+            for (final (i, source) in check.sources.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(source.title ?? Uri.parse(source.feedRoot).host),
+                subtitle: Text(switch (state.sources[i]) {
+                  SourceResult.followed => 'Following',
+                  SourceResult.alreadyFollowed => 'You already follow it',
+                  SourceResult.notTheSource =>
+                    "Its address serves another identity than the list "
+                        "names, so FTL won't follow it",
+                  SourceResult.unreadable => "Couldn't be read",
+                  null => Uri.parse(source.feedRoot).host,
+                }),
+                trailing: switch (state.sources) {
+                  final s when !s.containsKey(i) => TextButton(
+                    onPressed: state.busy
+                        ? null
+                        : () => controller.followSource(i),
+                    child: const Text('Follow'),
+                  ),
+                  final s when s[i] == null => const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  _ => null,
+                },
+              ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                onPressed: state.busy ? null : controller.subscribe,
+                child: state.busy
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Subscribe'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -294,6 +390,11 @@ class _PreviewCard extends StatelessWidget {
                     'You can follow it now.',
               )
             else ...[
+              if (preview.feedProblems11.isNotEmpty)
+                _Line(
+                  icon: Icons.warning_amber,
+                  text: historyWarning(preview.feedProblems11),
+                ),
               if (preview.version.support == Support.partial)
                 _Line(
                   icon: Icons.info_outline,

@@ -118,6 +118,12 @@ class _FeedTile extends ConsumerWidget {
     final feed = entry.feed;
     final warnings = entry.warnings(now);
     final subtitle = switch (feed) {
+      _ when warnings.contains(FeedWarning.history) =>
+        "Its history doesn't check out",
+      _ when warnings.contains(FeedWarning.moveRefused) =>
+        'Says it moved; not followed',
+      _ when warnings.contains(FeedWarning.rotated) =>
+        'Its identity key changed',
       _ when warnings.contains(FeedWarning.unsupported) =>
         "Uses ${versionName(feed.versionText)}, which FTL can't read yet",
       _ when warnings.contains(FeedWarning.failing) => storedErrorSummary(

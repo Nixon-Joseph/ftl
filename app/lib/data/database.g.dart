@@ -3,6 +3,686 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
+class $FeedListsTable extends FeedLists
+    with TableInfo<$FeedListsTable, FeedList> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FeedListsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _publisherMeta = const VerificationMeta(
+    'publisher',
+  );
+  @override
+  late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
+    'publisher',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unlistedMeta = const VerificationMeta(
+    'unlisted',
+  );
+  @override
+  late final GeneratedColumn<bool> unlisted = GeneratedColumn<bool>(
+    'unlisted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unlisted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sourcesJsonMeta = const VerificationMeta(
+    'sourcesJson',
+  );
+  @override
+  late final GeneratedColumn<String> sourcesJson = GeneratedColumn<String>(
+    'sources_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _problemsJsonMeta = const VerificationMeta(
+    'problemsJson',
+  );
+  @override
+  late final GeneratedColumn<String> problemsJson = GeneratedColumn<String>(
+    'problems_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastFetchAtMeta = const VerificationMeta(
+    'lastFetchAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastFetchAt = GeneratedColumn<DateTime>(
+    'last_fetch_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    url,
+    title,
+    description,
+    publisher,
+    fingerprint,
+    unlisted,
+    sourcesJson,
+    problemsJson,
+    addedAt,
+    lastFetchAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'feed_lists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FeedList> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('publisher')) {
+      context.handle(
+        _publisherMeta,
+        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
+      );
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unlisted')) {
+      context.handle(
+        _unlistedMeta,
+        unlisted.isAcceptableOrUnknown(data['unlisted']!, _unlistedMeta),
+      );
+    }
+    if (data.containsKey('sources_json')) {
+      context.handle(
+        _sourcesJsonMeta,
+        sourcesJson.isAcceptableOrUnknown(
+          data['sources_json']!,
+          _sourcesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('problems_json')) {
+      context.handle(
+        _problemsJsonMeta,
+        problemsJson.isAcceptableOrUnknown(
+          data['problems_json']!,
+          _problemsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    if (data.containsKey('last_fetch_at')) {
+      context.handle(
+        _lastFetchAtMeta,
+        lastFetchAt.isAcceptableOrUnknown(
+          data['last_fetch_at']!,
+          _lastFetchAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FeedList map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeedList(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      publisher: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}publisher'],
+      ),
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      ),
+      unlisted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unlisted'],
+      )!,
+      sourcesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sources_json'],
+      )!,
+      problemsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}problems_json'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+      lastFetchAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_fetch_at'],
+      ),
+    );
+  }
+
+  @override
+  $FeedListsTable createAlias(String alias) {
+    return $FeedListsTable(attachedDatabase, alias);
+  }
+}
+
+class FeedList extends DataClass implements Insertable<FeedList> {
+  final int id;
+
+  /// Where the list is. For an unlisted list this address is the secret:
+  /// FTL never shows it to others, nor calls the list private
+  /// (ANSYBL-LIST §3.2).
+  final String url;
+  final String title;
+  final String? description;
+
+  /// The publisher's feed root and fingerprint, as the list gives them.
+  final String? publisher;
+  final String? fingerprint;
+  final bool unlisted;
+
+  /// The sources as last read: `[{"fingerprint":…,"feed_root":…,
+  /// "title":…}]`.
+  final String sourcesJson;
+
+  /// What went wrong last time, with the list or a source (a source
+  /// serving someone else's feed is skipped and said so): like
+  /// `sync_states.problems_json`.
+  final String problemsJson;
+  final DateTime addedAt;
+  final DateTime? lastFetchAt;
+  const FeedList({
+    required this.id,
+    required this.url,
+    required this.title,
+    this.description,
+    this.publisher,
+    this.fingerprint,
+    required this.unlisted,
+    required this.sourcesJson,
+    required this.problemsJson,
+    required this.addedAt,
+    this.lastFetchAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['url'] = Variable<String>(url);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || publisher != null) {
+      map['publisher'] = Variable<String>(publisher);
+    }
+    if (!nullToAbsent || fingerprint != null) {
+      map['fingerprint'] = Variable<String>(fingerprint);
+    }
+    map['unlisted'] = Variable<bool>(unlisted);
+    map['sources_json'] = Variable<String>(sourcesJson);
+    map['problems_json'] = Variable<String>(problemsJson);
+    map['added_at'] = Variable<DateTime>(addedAt);
+    if (!nullToAbsent || lastFetchAt != null) {
+      map['last_fetch_at'] = Variable<DateTime>(lastFetchAt);
+    }
+    return map;
+  }
+
+  FeedListsCompanion toCompanion(bool nullToAbsent) {
+    return FeedListsCompanion(
+      id: Value(id),
+      url: Value(url),
+      title: Value(title),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      publisher: publisher == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publisher),
+      fingerprint: fingerprint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fingerprint),
+      unlisted: Value(unlisted),
+      sourcesJson: Value(sourcesJson),
+      problemsJson: Value(problemsJson),
+      addedAt: Value(addedAt),
+      lastFetchAt: lastFetchAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastFetchAt),
+    );
+  }
+
+  factory FeedList.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeedList(
+      id: serializer.fromJson<int>(json['id']),
+      url: serializer.fromJson<String>(json['url']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String?>(json['description']),
+      publisher: serializer.fromJson<String?>(json['publisher']),
+      fingerprint: serializer.fromJson<String?>(json['fingerprint']),
+      unlisted: serializer.fromJson<bool>(json['unlisted']),
+      sourcesJson: serializer.fromJson<String>(json['sourcesJson']),
+      problemsJson: serializer.fromJson<String>(json['problemsJson']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      lastFetchAt: serializer.fromJson<DateTime?>(json['lastFetchAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'url': serializer.toJson<String>(url),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String?>(description),
+      'publisher': serializer.toJson<String?>(publisher),
+      'fingerprint': serializer.toJson<String?>(fingerprint),
+      'unlisted': serializer.toJson<bool>(unlisted),
+      'sourcesJson': serializer.toJson<String>(sourcesJson),
+      'problemsJson': serializer.toJson<String>(problemsJson),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+      'lastFetchAt': serializer.toJson<DateTime?>(lastFetchAt),
+    };
+  }
+
+  FeedList copyWith({
+    int? id,
+    String? url,
+    String? title,
+    Value<String?> description = const Value.absent(),
+    Value<String?> publisher = const Value.absent(),
+    Value<String?> fingerprint = const Value.absent(),
+    bool? unlisted,
+    String? sourcesJson,
+    String? problemsJson,
+    DateTime? addedAt,
+    Value<DateTime?> lastFetchAt = const Value.absent(),
+  }) => FeedList(
+    id: id ?? this.id,
+    url: url ?? this.url,
+    title: title ?? this.title,
+    description: description.present ? description.value : this.description,
+    publisher: publisher.present ? publisher.value : this.publisher,
+    fingerprint: fingerprint.present ? fingerprint.value : this.fingerprint,
+    unlisted: unlisted ?? this.unlisted,
+    sourcesJson: sourcesJson ?? this.sourcesJson,
+    problemsJson: problemsJson ?? this.problemsJson,
+    addedAt: addedAt ?? this.addedAt,
+    lastFetchAt: lastFetchAt.present ? lastFetchAt.value : this.lastFetchAt,
+  );
+  FeedList copyWithCompanion(FeedListsCompanion data) {
+    return FeedList(
+      id: data.id.present ? data.id.value : this.id,
+      url: data.url.present ? data.url.value : this.url,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      publisher: data.publisher.present ? data.publisher.value : this.publisher,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      unlisted: data.unlisted.present ? data.unlisted.value : this.unlisted,
+      sourcesJson: data.sourcesJson.present
+          ? data.sourcesJson.value
+          : this.sourcesJson,
+      problemsJson: data.problemsJson.present
+          ? data.problemsJson.value
+          : this.problemsJson,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      lastFetchAt: data.lastFetchAt.present
+          ? data.lastFetchAt.value
+          : this.lastFetchAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedList(')
+          ..write('id: $id, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('publisher: $publisher, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('unlisted: $unlisted, ')
+          ..write('sourcesJson: $sourcesJson, ')
+          ..write('problemsJson: $problemsJson, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('lastFetchAt: $lastFetchAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    url,
+    title,
+    description,
+    publisher,
+    fingerprint,
+    unlisted,
+    sourcesJson,
+    problemsJson,
+    addedAt,
+    lastFetchAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeedList &&
+          other.id == this.id &&
+          other.url == this.url &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.publisher == this.publisher &&
+          other.fingerprint == this.fingerprint &&
+          other.unlisted == this.unlisted &&
+          other.sourcesJson == this.sourcesJson &&
+          other.problemsJson == this.problemsJson &&
+          other.addedAt == this.addedAt &&
+          other.lastFetchAt == this.lastFetchAt);
+}
+
+class FeedListsCompanion extends UpdateCompanion<FeedList> {
+  final Value<int> id;
+  final Value<String> url;
+  final Value<String> title;
+  final Value<String?> description;
+  final Value<String?> publisher;
+  final Value<String?> fingerprint;
+  final Value<bool> unlisted;
+  final Value<String> sourcesJson;
+  final Value<String> problemsJson;
+  final Value<DateTime> addedAt;
+  final Value<DateTime?> lastFetchAt;
+  const FeedListsCompanion({
+    this.id = const Value.absent(),
+    this.url = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.unlisted = const Value.absent(),
+    this.sourcesJson = const Value.absent(),
+    this.problemsJson = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.lastFetchAt = const Value.absent(),
+  });
+  FeedListsCompanion.insert({
+    this.id = const Value.absent(),
+    required String url,
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.unlisted = const Value.absent(),
+    this.sourcesJson = const Value.absent(),
+    this.problemsJson = const Value.absent(),
+    required DateTime addedAt,
+    this.lastFetchAt = const Value.absent(),
+  }) : url = Value(url),
+       addedAt = Value(addedAt);
+  static Insertable<FeedList> custom({
+    Expression<int>? id,
+    Expression<String>? url,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? publisher,
+    Expression<String>? fingerprint,
+    Expression<bool>? unlisted,
+    Expression<String>? sourcesJson,
+    Expression<String>? problemsJson,
+    Expression<DateTime>? addedAt,
+    Expression<DateTime>? lastFetchAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (url != null) 'url': url,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (publisher != null) 'publisher': publisher,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (unlisted != null) 'unlisted': unlisted,
+      if (sourcesJson != null) 'sources_json': sourcesJson,
+      if (problemsJson != null) 'problems_json': problemsJson,
+      if (addedAt != null) 'added_at': addedAt,
+      if (lastFetchAt != null) 'last_fetch_at': lastFetchAt,
+    });
+  }
+
+  FeedListsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? url,
+    Value<String>? title,
+    Value<String?>? description,
+    Value<String?>? publisher,
+    Value<String?>? fingerprint,
+    Value<bool>? unlisted,
+    Value<String>? sourcesJson,
+    Value<String>? problemsJson,
+    Value<DateTime>? addedAt,
+    Value<DateTime?>? lastFetchAt,
+  }) {
+    return FeedListsCompanion(
+      id: id ?? this.id,
+      url: url ?? this.url,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      publisher: publisher ?? this.publisher,
+      fingerprint: fingerprint ?? this.fingerprint,
+      unlisted: unlisted ?? this.unlisted,
+      sourcesJson: sourcesJson ?? this.sourcesJson,
+      problemsJson: problemsJson ?? this.problemsJson,
+      addedAt: addedAt ?? this.addedAt,
+      lastFetchAt: lastFetchAt ?? this.lastFetchAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (publisher.present) {
+      map['publisher'] = Variable<String>(publisher.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (unlisted.present) {
+      map['unlisted'] = Variable<bool>(unlisted.value);
+    }
+    if (sourcesJson.present) {
+      map['sources_json'] = Variable<String>(sourcesJson.value);
+    }
+    if (problemsJson.present) {
+      map['problems_json'] = Variable<String>(problemsJson.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    if (lastFetchAt.present) {
+      map['last_fetch_at'] = Variable<DateTime>(lastFetchAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedListsCompanion(')
+          ..write('id: $id, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('publisher: $publisher, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('unlisted: $unlisted, ')
+          ..write('sourcesJson: $sourcesJson, ')
+          ..write('problemsJson: $problemsJson, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('lastFetchAt: $lastFetchAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -289,6 +969,18 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _listIdMeta = const VerificationMeta('listId');
+  @override
+  late final GeneratedColumn<int> listId = GeneratedColumn<int>(
+    'list_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES feed_lists (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -316,6 +1008,7 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     failureCount,
     nextAttemptAt,
     unsupportedByAppVersion,
+    listId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -516,6 +1209,12 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         ),
       );
     }
+    if (data.containsKey('list_id')) {
+      context.handle(
+        _listIdMeta,
+        listId.isAcceptableOrUnknown(data['list_id']!, _listIdMeta),
+      );
+    }
     return context;
   }
 
@@ -625,6 +1324,10 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         DriftSqlType.string,
         data['${effectivePrefix}unsupported_by_app_version'],
       ),
+      listId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}list_id'],
+      ),
     );
   }
 
@@ -682,6 +1385,11 @@ class Feed extends DataClass implements Insertable<Feed> {
   /// The FTL version that found this feed's version unreadable: it's tried
   /// again only after FTL updates (F6).
   final String? unsupportedByAppVersion;
+
+  /// The feed list this feed is followed through (D42): it's unfollowed
+  /// when it leaves the list or the list is unsubscribed. `null` for a
+  /// feed the person followed themselves, which a list never unfollows.
+  final int? listId;
   const Feed({
     required this.id,
     required this.url,
@@ -708,6 +1416,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     required this.failureCount,
     this.nextAttemptAt,
     this.unsupportedByAppVersion,
+    this.listId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -775,6 +1484,9 @@ class Feed extends DataClass implements Insertable<Feed> {
         unsupportedByAppVersion,
       );
     }
+    if (!nullToAbsent || listId != null) {
+      map['list_id'] = Variable<int>(listId);
+    }
     return map;
   }
 
@@ -839,6 +1551,9 @@ class Feed extends DataClass implements Insertable<Feed> {
       unsupportedByAppVersion: unsupportedByAppVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(unsupportedByAppVersion),
+      listId: listId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(listId),
     );
   }
 
@@ -875,6 +1590,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       unsupportedByAppVersion: serializer.fromJson<String?>(
         json['unsupportedByAppVersion'],
       ),
+      listId: serializer.fromJson<int?>(json['listId']),
     );
   }
   @override
@@ -908,6 +1624,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       'unsupportedByAppVersion': serializer.toJson<String?>(
         unsupportedByAppVersion,
       ),
+      'listId': serializer.toJson<int?>(listId),
     };
   }
 
@@ -937,6 +1654,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     int? failureCount,
     Value<DateTime?> nextAttemptAt = const Value.absent(),
     Value<String?> unsupportedByAppVersion = const Value.absent(),
+    Value<int?> listId = const Value.absent(),
   }) => Feed(
     id: id ?? this.id,
     url: url ?? this.url,
@@ -971,6 +1689,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     unsupportedByAppVersion: unsupportedByAppVersion.present
         ? unsupportedByAppVersion.value
         : this.unsupportedByAppVersion,
+    listId: listId.present ? listId.value : this.listId,
   );
   Feed copyWithCompanion(FeedsCompanion data) {
     return Feed(
@@ -1025,6 +1744,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       unsupportedByAppVersion: data.unsupportedByAppVersion.present
           ? data.unsupportedByAppVersion.value
           : this.unsupportedByAppVersion,
+      listId: data.listId.present ? data.listId.value : this.listId,
     );
   }
 
@@ -1055,7 +1775,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           ..write('lastErrorMessage: $lastErrorMessage, ')
           ..write('failureCount: $failureCount, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('unsupportedByAppVersion: $unsupportedByAppVersion')
+          ..write('unsupportedByAppVersion: $unsupportedByAppVersion, ')
+          ..write('listId: $listId')
           ..write(')'))
         .toString();
   }
@@ -1087,6 +1808,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     failureCount,
     nextAttemptAt,
     unsupportedByAppVersion,
+    listId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1116,7 +1838,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           other.lastErrorMessage == this.lastErrorMessage &&
           other.failureCount == this.failureCount &&
           other.nextAttemptAt == this.nextAttemptAt &&
-          other.unsupportedByAppVersion == this.unsupportedByAppVersion);
+          other.unsupportedByAppVersion == this.unsupportedByAppVersion &&
+          other.listId == this.listId);
 }
 
 class FeedsCompanion extends UpdateCompanion<Feed> {
@@ -1145,6 +1868,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
   final Value<int> failureCount;
   final Value<DateTime?> nextAttemptAt;
   final Value<String?> unsupportedByAppVersion;
+  final Value<int?> listId;
   const FeedsCompanion({
     this.id = const Value.absent(),
     this.url = const Value.absent(),
@@ -1171,6 +1895,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.failureCount = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.unsupportedByAppVersion = const Value.absent(),
+    this.listId = const Value.absent(),
   });
   FeedsCompanion.insert({
     this.id = const Value.absent(),
@@ -1198,6 +1923,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.failureCount = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.unsupportedByAppVersion = const Value.absent(),
+    this.listId = const Value.absent(),
   }) : url = Value(url),
        addedAt = Value(addedAt);
   static Insertable<Feed> custom({
@@ -1226,6 +1952,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Expression<int>? failureCount,
     Expression<DateTime>? nextAttemptAt,
     Expression<String>? unsupportedByAppVersion,
+    Expression<int>? listId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1254,6 +1981,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
       if (unsupportedByAppVersion != null)
         'unsupported_by_app_version': unsupportedByAppVersion,
+      if (listId != null) 'list_id': listId,
     });
   }
 
@@ -1283,6 +2011,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Value<int>? failureCount,
     Value<DateTime?>? nextAttemptAt,
     Value<String?>? unsupportedByAppVersion,
+    Value<int?>? listId,
   }) {
     return FeedsCompanion(
       id: id ?? this.id,
@@ -1311,6 +2040,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
       unsupportedByAppVersion:
           unsupportedByAppVersion ?? this.unsupportedByAppVersion,
+      listId: listId ?? this.listId,
     );
   }
 
@@ -1394,6 +2124,9 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
         unsupportedByAppVersion.value,
       );
     }
+    if (listId.present) {
+      map['list_id'] = Variable<int>(listId.value);
+    }
     return map;
   }
 
@@ -1424,7 +2157,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
           ..write('lastErrorMessage: $lastErrorMessage, ')
           ..write('failureCount: $failureCount, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('unsupportedByAppVersion: $unsupportedByAppVersion')
+          ..write('unsupportedByAppVersion: $unsupportedByAppVersion, ')
+          ..write('listId: $listId')
           ..write(')'))
         .toString();
   }
@@ -1888,6 +2622,15 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _guidMeta = const VerificationMeta('guid');
+  @override
+  late final GeneratedColumn<String> guid = GeneratedColumn<String>(
+    'guid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _urlMeta = const VerificationMeta('url');
   @override
   late final GeneratedColumn<String> url = GeneratedColumn<String>(
@@ -2208,6 +2951,7 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     id,
     feedId,
     itemId,
+    guid,
     url,
     title,
     summary,
@@ -2267,6 +3011,12 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
       );
     } else if (isInserting) {
       context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('guid')) {
+      context.handle(
+        _guidMeta,
+        guid.isAcceptableOrUnknown(data['guid']!, _guidMeta),
+      );
     }
     if (data.containsKey('url')) {
       context.handle(
@@ -2494,6 +3244,10 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
         DriftSqlType.string,
         data['${effectivePrefix}item_id'],
       )!,
+      guid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}guid'],
+      ),
       url: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}url'],
@@ -2628,6 +3382,11 @@ class Item extends DataClass implements Insertable<Item> {
 
   /// The item's Ansybl `id`: items are matched by it across refreshes (F4).
   final String itemId;
+
+  /// In a 1.1 feed, the item's place in the chain: what redactions name
+  /// (ANSYBL-CORE §3.4). `null` for a 1.0 item. A 1.1 item is signed whole,
+  /// so none of its fields is "not covered by the signature" (D41).
+  final String? guid;
   final String? url;
   final String? title;
   final String? summary;
@@ -2674,6 +3433,7 @@ class Item extends DataClass implements Insertable<Item> {
     required this.id,
     required this.feedId,
     required this.itemId,
+    this.guid,
     this.url,
     this.title,
     this.summary,
@@ -2709,6 +3469,9 @@ class Item extends DataClass implements Insertable<Item> {
     map['id'] = Variable<int>(id);
     map['feed_id'] = Variable<int>(feedId);
     map['item_id'] = Variable<String>(itemId);
+    if (!nullToAbsent || guid != null) {
+      map['guid'] = Variable<String>(guid);
+    }
     if (!nullToAbsent || url != null) {
       map['url'] = Variable<String>(url);
     }
@@ -2785,6 +3548,7 @@ class Item extends DataClass implements Insertable<Item> {
       id: Value(id),
       feedId: Value(feedId),
       itemId: Value(itemId),
+      guid: guid == null && nullToAbsent ? const Value.absent() : Value(guid),
       url: url == null && nullToAbsent ? const Value.absent() : Value(url),
       title: title == null && nullToAbsent
           ? const Value.absent()
@@ -2859,6 +3623,7 @@ class Item extends DataClass implements Insertable<Item> {
       id: serializer.fromJson<int>(json['id']),
       feedId: serializer.fromJson<int>(json['feedId']),
       itemId: serializer.fromJson<String>(json['itemId']),
+      guid: serializer.fromJson<String?>(json['guid']),
       url: serializer.fromJson<String?>(json['url']),
       title: serializer.fromJson<String?>(json['title']),
       summary: serializer.fromJson<String?>(json['summary']),
@@ -2898,6 +3663,7 @@ class Item extends DataClass implements Insertable<Item> {
       'id': serializer.toJson<int>(id),
       'feedId': serializer.toJson<int>(feedId),
       'itemId': serializer.toJson<String>(itemId),
+      'guid': serializer.toJson<String?>(guid),
       'url': serializer.toJson<String?>(url),
       'title': serializer.toJson<String?>(title),
       'summary': serializer.toJson<String?>(summary),
@@ -2935,6 +3701,7 @@ class Item extends DataClass implements Insertable<Item> {
     int? id,
     int? feedId,
     String? itemId,
+    Value<String?> guid = const Value.absent(),
     Value<String?> url = const Value.absent(),
     Value<String?> title = const Value.absent(),
     Value<String?> summary = const Value.absent(),
@@ -2967,6 +3734,7 @@ class Item extends DataClass implements Insertable<Item> {
     id: id ?? this.id,
     feedId: feedId ?? this.feedId,
     itemId: itemId ?? this.itemId,
+    guid: guid.present ? guid.value : this.guid,
     url: url.present ? url.value : this.url,
     title: title.present ? title.value : this.title,
     summary: summary.present ? summary.value : this.summary,
@@ -3007,6 +3775,7 @@ class Item extends DataClass implements Insertable<Item> {
       id: data.id.present ? data.id.value : this.id,
       feedId: data.feedId.present ? data.feedId.value : this.feedId,
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      guid: data.guid.present ? data.guid.value : this.guid,
       url: data.url.present ? data.url.value : this.url,
       title: data.title.present ? data.title.value : this.title,
       summary: data.summary.present ? data.summary.value : this.summary,
@@ -3070,6 +3839,7 @@ class Item extends DataClass implements Insertable<Item> {
           ..write('id: $id, ')
           ..write('feedId: $feedId, ')
           ..write('itemId: $itemId, ')
+          ..write('guid: $guid, ')
           ..write('url: $url, ')
           ..write('title: $title, ')
           ..write('summary: $summary, ')
@@ -3107,6 +3877,7 @@ class Item extends DataClass implements Insertable<Item> {
     id,
     feedId,
     itemId,
+    guid,
     url,
     title,
     summary,
@@ -3143,6 +3914,7 @@ class Item extends DataClass implements Insertable<Item> {
           other.id == this.id &&
           other.feedId == this.feedId &&
           other.itemId == this.itemId &&
+          other.guid == this.guid &&
           other.url == this.url &&
           other.title == this.title &&
           other.summary == this.summary &&
@@ -3177,6 +3949,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
   final Value<int> id;
   final Value<int> feedId;
   final Value<String> itemId;
+  final Value<String?> guid;
   final Value<String?> url;
   final Value<String?> title;
   final Value<String?> summary;
@@ -3209,6 +3982,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.id = const Value.absent(),
     this.feedId = const Value.absent(),
     this.itemId = const Value.absent(),
+    this.guid = const Value.absent(),
     this.url = const Value.absent(),
     this.title = const Value.absent(),
     this.summary = const Value.absent(),
@@ -3242,6 +4016,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.id = const Value.absent(),
     required int feedId,
     required String itemId,
+    this.guid = const Value.absent(),
     this.url = const Value.absent(),
     this.title = const Value.absent(),
     this.summary = const Value.absent(),
@@ -3280,6 +4055,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Expression<int>? id,
     Expression<int>? feedId,
     Expression<String>? itemId,
+    Expression<String>? guid,
     Expression<String>? url,
     Expression<String>? title,
     Expression<String>? summary,
@@ -3313,6 +4089,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       if (id != null) 'id': id,
       if (feedId != null) 'feed_id': feedId,
       if (itemId != null) 'item_id': itemId,
+      if (guid != null) 'guid': guid,
       if (url != null) 'url': url,
       if (title != null) 'title': title,
       if (summary != null) 'summary': summary,
@@ -3349,6 +4126,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Value<int>? id,
     Value<int>? feedId,
     Value<String>? itemId,
+    Value<String?>? guid,
     Value<String?>? url,
     Value<String?>? title,
     Value<String?>? summary,
@@ -3382,6 +4160,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       id: id ?? this.id,
       feedId: feedId ?? this.feedId,
       itemId: itemId ?? this.itemId,
+      guid: guid ?? this.guid,
       url: url ?? this.url,
       title: title ?? this.title,
       summary: summary ?? this.summary,
@@ -3424,6 +4203,9 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     }
     if (itemId.present) {
       map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (guid.present) {
+      map['guid'] = Variable<String>(guid.value);
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
@@ -3520,6 +4302,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
           ..write('id: $id, ')
           ..write('feedId: $feedId, ')
           ..write('itemId: $itemId, ')
+          ..write('guid: $guid, ')
           ..write('url: $url, ')
           ..write('title: $title, ')
           ..write('summary: $summary, ')
@@ -3758,13 +4541,431 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $SyncStatesTable extends SyncStates
+    with TableInfo<$SyncStatesTable, SyncState> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _feedIdMeta = const VerificationMeta('feedId');
+  @override
+  late final GeneratedColumn<int> feedId = GeneratedColumn<int>(
+    'feed_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES feeds (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _stateJsonMeta = const VerificationMeta(
+    'stateJson',
+  );
+  @override
+  late final GeneratedColumn<String> stateJson = GeneratedColumn<String>(
+    'state_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _problemsJsonMeta = const VerificationMeta(
+    'problemsJson',
+  );
+  @override
+  late final GeneratedColumn<String> problemsJson = GeneratedColumn<String>(
+    'problems_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _movedToMeta = const VerificationMeta(
+    'movedTo',
+  );
+  @override
+  late final GeneratedColumn<String> movedTo = GeneratedColumn<String>(
+    'moved_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noticeMeta = const VerificationMeta('notice');
+  @override
+  late final GeneratedColumn<String> notice = GeneratedColumn<String>(
+    'notice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    feedId,
+    stateJson,
+    problemsJson,
+    movedTo,
+    notice,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncState> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('feed_id')) {
+      context.handle(
+        _feedIdMeta,
+        feedId.isAcceptableOrUnknown(data['feed_id']!, _feedIdMeta),
+      );
+    }
+    if (data.containsKey('state_json')) {
+      context.handle(
+        _stateJsonMeta,
+        stateJson.isAcceptableOrUnknown(data['state_json']!, _stateJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateJsonMeta);
+    }
+    if (data.containsKey('problems_json')) {
+      context.handle(
+        _problemsJsonMeta,
+        problemsJson.isAcceptableOrUnknown(
+          data['problems_json']!,
+          _problemsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('moved_to')) {
+      context.handle(
+        _movedToMeta,
+        movedTo.isAcceptableOrUnknown(data['moved_to']!, _movedToMeta),
+      );
+    }
+    if (data.containsKey('notice')) {
+      context.handle(
+        _noticeMeta,
+        notice.isAcceptableOrUnknown(data['notice']!, _noticeMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {feedId};
+  @override
+  SyncState map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncState(
+      feedId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}feed_id'],
+      )!,
+      stateJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_json'],
+      )!,
+      problemsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}problems_json'],
+      )!,
+      movedTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}moved_to'],
+      ),
+      notice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notice'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStatesTable createAlias(String alias) {
+    return $SyncStatesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncState extends DataClass implements Insertable<SyncState> {
+  final int feedId;
+  final String stateJson;
+
+  /// `[{"kind":...,"where":...,"message":...}]`; empty when the last
+  /// refresh checked out.
+  final String problemsJson;
+
+  /// Where the feed says it moved (CORE §9), until it's followed or
+  /// refused.
+  final String? movedTo;
+
+  /// What the person is to be told about a move (CORE §9, PM §2.6), as
+  /// JSON: `{"kind":"rotation","from":…,"to":…}` for a rotation followed,
+  /// until they acknowledge it; `{"kind":"refused","to":…,"reason":…}` for
+  /// a move FTL won't follow. `null` for nothing to tell.
+  final String? notice;
+  final DateTime updatedAt;
+  const SyncState({
+    required this.feedId,
+    required this.stateJson,
+    required this.problemsJson,
+    this.movedTo,
+    this.notice,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['feed_id'] = Variable<int>(feedId);
+    map['state_json'] = Variable<String>(stateJson);
+    map['problems_json'] = Variable<String>(problemsJson);
+    if (!nullToAbsent || movedTo != null) {
+      map['moved_to'] = Variable<String>(movedTo);
+    }
+    if (!nullToAbsent || notice != null) {
+      map['notice'] = Variable<String>(notice);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SyncStatesCompanion toCompanion(bool nullToAbsent) {
+    return SyncStatesCompanion(
+      feedId: Value(feedId),
+      stateJson: Value(stateJson),
+      problemsJson: Value(problemsJson),
+      movedTo: movedTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(movedTo),
+      notice: notice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notice),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SyncState.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncState(
+      feedId: serializer.fromJson<int>(json['feedId']),
+      stateJson: serializer.fromJson<String>(json['stateJson']),
+      problemsJson: serializer.fromJson<String>(json['problemsJson']),
+      movedTo: serializer.fromJson<String?>(json['movedTo']),
+      notice: serializer.fromJson<String?>(json['notice']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'feedId': serializer.toJson<int>(feedId),
+      'stateJson': serializer.toJson<String>(stateJson),
+      'problemsJson': serializer.toJson<String>(problemsJson),
+      'movedTo': serializer.toJson<String?>(movedTo),
+      'notice': serializer.toJson<String?>(notice),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SyncState copyWith({
+    int? feedId,
+    String? stateJson,
+    String? problemsJson,
+    Value<String?> movedTo = const Value.absent(),
+    Value<String?> notice = const Value.absent(),
+    DateTime? updatedAt,
+  }) => SyncState(
+    feedId: feedId ?? this.feedId,
+    stateJson: stateJson ?? this.stateJson,
+    problemsJson: problemsJson ?? this.problemsJson,
+    movedTo: movedTo.present ? movedTo.value : this.movedTo,
+    notice: notice.present ? notice.value : this.notice,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SyncState copyWithCompanion(SyncStatesCompanion data) {
+    return SyncState(
+      feedId: data.feedId.present ? data.feedId.value : this.feedId,
+      stateJson: data.stateJson.present ? data.stateJson.value : this.stateJson,
+      problemsJson: data.problemsJson.present
+          ? data.problemsJson.value
+          : this.problemsJson,
+      movedTo: data.movedTo.present ? data.movedTo.value : this.movedTo,
+      notice: data.notice.present ? data.notice.value : this.notice,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncState(')
+          ..write('feedId: $feedId, ')
+          ..write('stateJson: $stateJson, ')
+          ..write('problemsJson: $problemsJson, ')
+          ..write('movedTo: $movedTo, ')
+          ..write('notice: $notice, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(feedId, stateJson, problemsJson, movedTo, notice, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncState &&
+          other.feedId == this.feedId &&
+          other.stateJson == this.stateJson &&
+          other.problemsJson == this.problemsJson &&
+          other.movedTo == this.movedTo &&
+          other.notice == this.notice &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SyncStatesCompanion extends UpdateCompanion<SyncState> {
+  final Value<int> feedId;
+  final Value<String> stateJson;
+  final Value<String> problemsJson;
+  final Value<String?> movedTo;
+  final Value<String?> notice;
+  final Value<DateTime> updatedAt;
+  const SyncStatesCompanion({
+    this.feedId = const Value.absent(),
+    this.stateJson = const Value.absent(),
+    this.problemsJson = const Value.absent(),
+    this.movedTo = const Value.absent(),
+    this.notice = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SyncStatesCompanion.insert({
+    this.feedId = const Value.absent(),
+    required String stateJson,
+    this.problemsJson = const Value.absent(),
+    this.movedTo = const Value.absent(),
+    this.notice = const Value.absent(),
+    required DateTime updatedAt,
+  }) : stateJson = Value(stateJson),
+       updatedAt = Value(updatedAt);
+  static Insertable<SyncState> custom({
+    Expression<int>? feedId,
+    Expression<String>? stateJson,
+    Expression<String>? problemsJson,
+    Expression<String>? movedTo,
+    Expression<String>? notice,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (feedId != null) 'feed_id': feedId,
+      if (stateJson != null) 'state_json': stateJson,
+      if (problemsJson != null) 'problems_json': problemsJson,
+      if (movedTo != null) 'moved_to': movedTo,
+      if (notice != null) 'notice': notice,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SyncStatesCompanion copyWith({
+    Value<int>? feedId,
+    Value<String>? stateJson,
+    Value<String>? problemsJson,
+    Value<String?>? movedTo,
+    Value<String?>? notice,
+    Value<DateTime>? updatedAt,
+  }) {
+    return SyncStatesCompanion(
+      feedId: feedId ?? this.feedId,
+      stateJson: stateJson ?? this.stateJson,
+      problemsJson: problemsJson ?? this.problemsJson,
+      movedTo: movedTo ?? this.movedTo,
+      notice: notice ?? this.notice,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (feedId.present) {
+      map['feed_id'] = Variable<int>(feedId.value);
+    }
+    if (stateJson.present) {
+      map['state_json'] = Variable<String>(stateJson.value);
+    }
+    if (problemsJson.present) {
+      map['problems_json'] = Variable<String>(problemsJson.value);
+    }
+    if (movedTo.present) {
+      map['moved_to'] = Variable<String>(movedTo.value);
+    }
+    if (notice.present) {
+      map['notice'] = Variable<String>(notice.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStatesCompanion(')
+          ..write('feedId: $feedId, ')
+          ..write('stateJson: $stateJson, ')
+          ..write('problemsJson: $problemsJson, ')
+          ..write('movedTo: $movedTo, ')
+          ..write('notice: $notice, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $FeedListsTable feedLists = $FeedListsTable(this);
   late final $FeedsTable feeds = $FeedsTable(this);
   late final $FeedKeysTable feedKeys = $FeedKeysTable(this);
   late final $ItemsTable items = $ItemsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   late final Index feedKeysKey = Index(
     'feed_keys_key',
     'CREATE INDEX feed_keys_key ON feed_keys ("key")',
@@ -3782,16 +4983,25 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    feedLists,
     feeds,
     feedKeys,
     items,
     settings,
+    syncStates,
     feedKeysKey,
     itemsFeedPublished,
     itemsSignedBy,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'feed_lists',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('feeds', kind: UpdateKind.update)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'feeds',
@@ -3806,9 +5016,431 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('items', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'feeds',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sync_states', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
+typedef $$FeedListsTableCreateCompanionBuilder = FeedListsCompanion Function({
+  Value<int> id,
+  required String url,
+  Value<String> title,
+  Value<String?> description,
+  Value<String?> publisher,
+  Value<String?> fingerprint,
+  Value<bool> unlisted,
+  Value<String> sourcesJson,
+  Value<String> problemsJson,
+  required DateTime addedAt,
+  Value<DateTime?> lastFetchAt,
+});
+typedef $$FeedListsTableUpdateCompanionBuilder = FeedListsCompanion Function({
+  Value<int> id,
+  Value<String> url,
+  Value<String> title,
+  Value<String?> description,
+  Value<String?> publisher,
+  Value<String?> fingerprint,
+  Value<bool> unlisted,
+  Value<String> sourcesJson,
+  Value<String> problemsJson,
+  Value<DateTime> addedAt,
+  Value<DateTime?> lastFetchAt,
+});
+
+final class $$FeedListsTableReferences
+    extends BaseReferences<_$AppDatabase, $FeedListsTable, FeedList> {
+  $$FeedListsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$FeedsTable, List<Feed>> _feedsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.feeds,
+    aliasName: 'feed_lists__id__feeds__list_id',
+  );
+
+  $$FeedsTableProcessedTableManager get feedsRefs {
+    final manager = $$FeedsTableTableManager(
+      $_db,
+      $_db.feeds,
+    ).filter((f) => f.listId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_feedsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FeedListsTableFilterComposer
+    extends Composer<_$AppDatabase, $FeedListsTable> {
+  $$FeedListsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publisher => $composableBuilder(
+    column: $table.publisher,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unlisted => $composableBuilder(
+    column: $table.unlisted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcesJson => $composableBuilder(
+    column: $table.sourcesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get problemsJson => $composableBuilder(
+    column: $table.problemsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastFetchAt => $composableBuilder(
+    column: $table.lastFetchAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> feedsRefs(
+    Expression<bool> Function($$FeedsTableFilterComposer f) f,
+  ) {
+    final $$FeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.listId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FeedListsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FeedListsTable> {
+  $$FeedListsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publisher => $composableBuilder(
+    column: $table.publisher,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unlisted => $composableBuilder(
+    column: $table.unlisted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcesJson => $composableBuilder(
+    column: $table.sourcesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get problemsJson => $composableBuilder(
+    column: $table.problemsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastFetchAt => $composableBuilder(
+    column: $table.lastFetchAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FeedListsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FeedListsTable> {
+  $$FeedListsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get unlisted =>
+      $composableBuilder(column: $table.unlisted, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcesJson => $composableBuilder(
+    column: $table.sourcesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get problemsJson => $composableBuilder(
+    column: $table.problemsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastFetchAt => $composableBuilder(
+    column: $table.lastFetchAt,
+    builder: (column) => column,
+  );
+
+  Expression<T> feedsRefs<T extends Object>(
+    Expression<T> Function($$FeedsTableAnnotationComposer a) f,
+  ) {
+    final $$FeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.listId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FeedListsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FeedListsTable,
+          FeedList,
+          $$FeedListsTableFilterComposer,
+          $$FeedListsTableOrderingComposer,
+          $$FeedListsTableAnnotationComposer,
+          $$FeedListsTableCreateCompanionBuilder,
+          $$FeedListsTableUpdateCompanionBuilder,
+          (FeedList, $$FeedListsTableReferences),
+          FeedList,
+          PrefetchHooks Function({bool feedsRefs})
+        > {
+  $$FeedListsTableTableManager(_$AppDatabase db, $FeedListsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FeedListsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FeedListsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FeedListsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> publisher = const Value.absent(),
+                Value<String?> fingerprint = const Value.absent(),
+                Value<bool> unlisted = const Value.absent(),
+                Value<String> sourcesJson = const Value.absent(),
+                Value<String> problemsJson = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<DateTime?> lastFetchAt = const Value.absent(),
+              }) => FeedListsCompanion(
+                id: id,
+                url: url,
+                title: title,
+                description: description,
+                publisher: publisher,
+                fingerprint: fingerprint,
+                unlisted: unlisted,
+                sourcesJson: sourcesJson,
+                problemsJson: problemsJson,
+                addedAt: addedAt,
+                lastFetchAt: lastFetchAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String url,
+                Value<String> title = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> publisher = const Value.absent(),
+                Value<String?> fingerprint = const Value.absent(),
+                Value<bool> unlisted = const Value.absent(),
+                Value<String> sourcesJson = const Value.absent(),
+                Value<String> problemsJson = const Value.absent(),
+                required DateTime addedAt,
+                Value<DateTime?> lastFetchAt = const Value.absent(),
+              }) => FeedListsCompanion.insert(
+                id: id,
+                url: url,
+                title: title,
+                description: description,
+                publisher: publisher,
+                fingerprint: fingerprint,
+                unlisted: unlisted,
+                sourcesJson: sourcesJson,
+                problemsJson: problemsJson,
+                addedAt: addedAt,
+                lastFetchAt: lastFetchAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FeedListsTable, FeedList>(table),
+                  $$FeedListsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({feedsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (feedsRefs) db.feeds],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (feedsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FeedList,
+                      $FeedListsTable,
+                      Feed,
+                      $FeedsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FeedListsTableReferences
+                          ._feedsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$FeedListsTableReferences(db, table, p0).feedsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'list_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FeedListsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FeedListsTable,
+      FeedList,
+      $$FeedListsTableFilterComposer,
+      $$FeedListsTableOrderingComposer,
+      $$FeedListsTableAnnotationComposer,
+      $$FeedListsTableCreateCompanionBuilder,
+      $$FeedListsTableUpdateCompanionBuilder,
+      (FeedList, $$FeedListsTableReferences),
+      FeedList,
+      PrefetchHooks Function({bool feedsRefs})
+    >;
 typedef $$FeedsTableCreateCompanionBuilder = FeedsCompanion Function({
   Value<int> id,
   required String url,
@@ -3835,6 +5467,7 @@ typedef $$FeedsTableCreateCompanionBuilder = FeedsCompanion Function({
   Value<int> failureCount,
   Value<DateTime?> nextAttemptAt,
   Value<String?> unsupportedByAppVersion,
+  Value<int?> listId,
 });
 typedef $$FeedsTableUpdateCompanionBuilder = FeedsCompanion Function({
   Value<int> id,
@@ -3862,11 +5495,29 @@ typedef $$FeedsTableUpdateCompanionBuilder = FeedsCompanion Function({
   Value<int> failureCount,
   Value<DateTime?> nextAttemptAt,
   Value<String?> unsupportedByAppVersion,
+  Value<int?> listId,
 });
 
 final class $$FeedsTableReferences
     extends BaseReferences<_$AppDatabase, $FeedsTable, Feed> {
   $$FeedsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FeedListsTable _listIdTable(_$AppDatabase db) =>
+      db.feedLists.createAlias('feeds__list_id__feed_lists__id');
+
+  $$FeedListsTableProcessedTableManager? get listId {
+    final $_column = $_itemColumn<int>('list_id');
+    if ($_column == null) return null;
+    final manager = $$FeedListsTableTableManager(
+      $_db,
+      $_db.feedLists,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_listIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$FeedKeysTable, List<FeedKey>> _feedKeysRefsTable(
     _$AppDatabase db,
@@ -3901,6 +5552,24 @@ final class $$FeedsTableReferences
     ).filter((f) => f.feedId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_itemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SyncStatesTable, List<SyncState>>
+  _syncStatesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.syncStates,
+    aliasName: 'feeds__id__sync_states__feed_id',
+  );
+
+  $$SyncStatesTableProcessedTableManager get syncStatesRefs {
+    final manager = $$SyncStatesTableTableManager(
+      $_db,
+      $_db.syncStates,
+    ).filter((f) => f.feedId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_syncStatesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4040,6 +5709,29 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  $$FeedListsTableFilterComposer get listId {
+    final $$FeedListsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.feedLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedListsTableFilterComposer(
+            $db: $db,
+            $table: $db.feedLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<bool> feedKeysRefs(
     Expression<bool> Function($$FeedKeysTableFilterComposer f) f,
   ) {
@@ -4081,6 +5773,31 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
           }) => $$ItemsTableFilterComposer(
             $db: $db,
             $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> syncStatesRefs(
+    Expression<bool> Function($$SyncStatesTableFilterComposer f) f,
+  ) {
+    final $$SyncStatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.syncStates,
+      getReferencedColumn: (t) => t.feedId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncStatesTableFilterComposer(
+            $db: $db,
+            $table: $db.syncStates,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4224,6 +5941,29 @@ class $$FeedsTableOrderingComposer
     column: $table.unsupportedByAppVersion,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$FeedListsTableOrderingComposer get listId {
+    final $$FeedListsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.feedLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedListsTableOrderingComposer(
+            $db: $db,
+            $table: $db.feedLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$FeedsTableAnnotationComposer
@@ -4336,6 +6076,29 @@ class $$FeedsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  $$FeedListsTableAnnotationComposer get listId {
+    final $$FeedListsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.feedLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedListsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.feedLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> feedKeysRefs<T extends Object>(
     Expression<T> Function($$FeedKeysTableAnnotationComposer a) f,
   ) {
@@ -4385,6 +6148,31 @@ class $$FeedsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> syncStatesRefs<T extends Object>(
+    Expression<T> Function($$SyncStatesTableAnnotationComposer a) f,
+  ) {
+    final $$SyncStatesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.syncStates,
+      getReferencedColumn: (t) => t.feedId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncStatesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.syncStates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FeedsTableTableManager
@@ -4400,7 +6188,12 @@ class $$FeedsTableTableManager
           $$FeedsTableUpdateCompanionBuilder,
           (Feed, $$FeedsTableReferences),
           Feed,
-          PrefetchHooks Function({bool feedKeysRefs, bool itemsRefs})
+          PrefetchHooks Function({
+            bool listId,
+            bool feedKeysRefs,
+            bool itemsRefs,
+            bool syncStatesRefs,
+          })
         > {
   $$FeedsTableTableManager(_$AppDatabase db, $FeedsTable table)
     : super(
@@ -4440,6 +6233,7 @@ class $$FeedsTableTableManager
                 Value<int> failureCount = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> unsupportedByAppVersion = const Value.absent(),
+                Value<int?> listId = const Value.absent(),
               }) => FeedsCompanion(
                 id: id,
                 url: url,
@@ -4466,6 +6260,7 @@ class $$FeedsTableTableManager
                 failureCount: failureCount,
                 nextAttemptAt: nextAttemptAt,
                 unsupportedByAppVersion: unsupportedByAppVersion,
+                listId: listId,
               ),
           createCompanionCallback:
               ({
@@ -4494,6 +6289,7 @@ class $$FeedsTableTableManager
                 Value<int> failureCount = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> unsupportedByAppVersion = const Value.absent(),
+                Value<int?> listId = const Value.absent(),
               }) => FeedsCompanion.insert(
                 id: id,
                 url: url,
@@ -4520,6 +6316,7 @@ class $$FeedsTableTableManager
                 failureCount: failureCount,
                 nextAttemptAt: nextAttemptAt,
                 unsupportedByAppVersion: unsupportedByAppVersion,
+                listId: listId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4529,53 +6326,112 @@ class $$FeedsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({feedKeysRefs = false, itemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (feedKeysRefs) db.feedKeys,
-                if (itemsRefs) db.items,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (feedKeysRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Feed,
-                      $FeedsTable,
-                      FeedKey,
-                      $FeedKeysTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$FeedsTableReferences
-                          ._feedKeysRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$FeedsTableReferences(db, table, p0).feedKeysRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'feed_id',
-                      typedResults: items,
-                    ),
-                  if (itemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Feed,
-                      $FeedsTable,
-                      Item,
-                      $ItemsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$FeedsTableReferences._itemsRefsTable(
-                        db,
-                      ),
-                      managerFromTypedResult: (p0) =>
-                          $$FeedsTableReferences(db, table, p0).itemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'feed_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                listId = false,
+                feedKeysRefs = false,
+                itemsRefs = false,
+                syncStatesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (feedKeysRefs) db.feedKeys,
+                    if (itemsRefs) db.items,
+                    if (syncStatesRefs) db.syncStates,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (listId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.listId,
+                            referencedTable: $$FeedsTableReferences
+                                ._listIdTable(db),
+                            referencedColumn: $$FeedsTableReferences
+                                ._listIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (feedKeysRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Feed,
+                          $FeedsTable,
+                          FeedKey,
+                          $FeedKeysTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FeedsTableReferences
+                              ._feedKeysRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FeedsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).feedKeysRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'feed_id',
+                          typedResults: items,
+                        ),
+                      if (itemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Feed,
+                          $FeedsTable,
+                          Item,
+                          $ItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FeedsTableReferences
+                              ._itemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FeedsTableReferences(db, table, p0).itemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'feed_id',
+                          typedResults: items,
+                        ),
+                      if (syncStatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Feed,
+                          $FeedsTable,
+                          SyncState,
+                          $SyncStatesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FeedsTableReferences
+                              ._syncStatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FeedsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).syncStatesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'feed_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4592,7 +6448,12 @@ typedef $$FeedsTableProcessedTableManager =
       $$FeedsTableUpdateCompanionBuilder,
       (Feed, $$FeedsTableReferences),
       Feed,
-      PrefetchHooks Function({bool feedKeysRefs, bool itemsRefs})
+      PrefetchHooks Function({
+        bool listId,
+        bool feedKeysRefs,
+        bool itemsRefs,
+        bool syncStatesRefs,
+      })
     >;
 typedef $$FeedKeysTableCreateCompanionBuilder = FeedKeysCompanion Function({
   Value<int> id,
@@ -4930,6 +6791,7 @@ typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   Value<int> id,
   required int feedId,
   required String itemId,
+  Value<String?> guid,
   Value<String?> url,
   Value<String?> title,
   Value<String?> summary,
@@ -4963,6 +6825,7 @@ typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
   Value<int> id,
   Value<int> feedId,
   Value<String> itemId,
+  Value<String?> guid,
   Value<String?> url,
   Value<String?> title,
   Value<String?> summary,
@@ -5030,6 +6893,11 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
 
   ColumnFilters<String> get itemId => $composableBuilder(
     column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get guid => $composableBuilder(
+    column: $table.guid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5217,6 +7085,11 @@ class $$ItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get guid => $composableBuilder(
+    column: $table.guid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get url => $composableBuilder(
     column: $table.url,
     builder: (column) => ColumnOrderings(column),
@@ -5396,6 +7269,9 @@ class $$ItemsTableAnnotationComposer
   GeneratedColumn<String> get itemId =>
       $composableBuilder(column: $table.itemId, builder: (column) => column);
 
+  GeneratedColumn<String> get guid =>
+      $composableBuilder(column: $table.guid, builder: (column) => column);
+
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
 
@@ -5562,6 +7438,7 @@ class $$ItemsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> feedId = const Value.absent(),
                 Value<String> itemId = const Value.absent(),
+                Value<String?> guid = const Value.absent(),
                 Value<String?> url = const Value.absent(),
                 Value<String?> title = const Value.absent(),
                 Value<String?> summary = const Value.absent(),
@@ -5594,6 +7471,7 @@ class $$ItemsTableTableManager
                 id: id,
                 feedId: feedId,
                 itemId: itemId,
+                guid: guid,
                 url: url,
                 title: title,
                 summary: summary,
@@ -5628,6 +7506,7 @@ class $$ItemsTableTableManager
                 Value<int> id = const Value.absent(),
                 required int feedId,
                 required String itemId,
+                Value<String?> guid = const Value.absent(),
                 Value<String?> url = const Value.absent(),
                 Value<String?> title = const Value.absent(),
                 Value<String?> summary = const Value.absent(),
@@ -5660,6 +7539,7 @@ class $$ItemsTableTableManager
                 id: id,
                 feedId: feedId,
                 itemId: itemId,
+                guid: guid,
                 url: url,
                 title: title,
                 summary: summary,
@@ -5889,10 +7769,340 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$SyncStatesTableCreateCompanionBuilder = SyncStatesCompanion Function({
+  Value<int> feedId,
+  required String stateJson,
+  Value<String> problemsJson,
+  Value<String?> movedTo,
+  Value<String?> notice,
+  required DateTime updatedAt,
+});
+typedef $$SyncStatesTableUpdateCompanionBuilder = SyncStatesCompanion Function({
+  Value<int> feedId,
+  Value<String> stateJson,
+  Value<String> problemsJson,
+  Value<String?> movedTo,
+  Value<String?> notice,
+  Value<DateTime> updatedAt,
+});
+
+final class $$SyncStatesTableReferences
+    extends BaseReferences<_$AppDatabase, $SyncStatesTable, SyncState> {
+  $$SyncStatesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FeedsTable _feedIdTable(_$AppDatabase db) =>
+      db.feeds.createAlias('sync_states__feed_id__feeds__id');
+
+  $$FeedsTableProcessedTableManager get feedId {
+    final $_column = $_itemColumn<int>('feed_id')!;
+
+    final manager = $$FeedsTableTableManager(
+      $_db,
+      $_db.feeds,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_feedIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SyncStatesTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get stateJson => $composableBuilder(
+    column: $table.stateJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get problemsJson => $composableBuilder(
+    column: $table.problemsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get movedTo => $composableBuilder(
+    column: $table.movedTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notice => $composableBuilder(
+    column: $table.notice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FeedsTableFilterComposer get feedId {
+    final $$FeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feedId,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncStatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get stateJson => $composableBuilder(
+    column: $table.stateJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get problemsJson => $composableBuilder(
+    column: $table.problemsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get movedTo => $composableBuilder(
+    column: $table.movedTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notice => $composableBuilder(
+    column: $table.notice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FeedsTableOrderingComposer get feedId {
+    final $$FeedsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feedId,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableOrderingComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncStatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncStatesTable> {
+  $$SyncStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get stateJson =>
+      $composableBuilder(column: $table.stateJson, builder: (column) => column);
+
+  GeneratedColumn<String> get problemsJson => $composableBuilder(
+    column: $table.problemsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get movedTo =>
+      $composableBuilder(column: $table.movedTo, builder: (column) => column);
+
+  GeneratedColumn<String> get notice =>
+      $composableBuilder(column: $table.notice, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FeedsTableAnnotationComposer get feedId {
+    final $$FeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feedId,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncStatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncStatesTable,
+          SyncState,
+          $$SyncStatesTableFilterComposer,
+          $$SyncStatesTableOrderingComposer,
+          $$SyncStatesTableAnnotationComposer,
+          $$SyncStatesTableCreateCompanionBuilder,
+          $$SyncStatesTableUpdateCompanionBuilder,
+          (SyncState, $$SyncStatesTableReferences),
+          SyncState,
+          PrefetchHooks Function({bool feedId})
+        > {
+  $$SyncStatesTableTableManager(_$AppDatabase db, $SyncStatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> feedId = const Value.absent(),
+                Value<String> stateJson = const Value.absent(),
+                Value<String> problemsJson = const Value.absent(),
+                Value<String?> movedTo = const Value.absent(),
+                Value<String?> notice = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => SyncStatesCompanion(
+                feedId: feedId,
+                stateJson: stateJson,
+                problemsJson: problemsJson,
+                movedTo: movedTo,
+                notice: notice,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> feedId = const Value.absent(),
+                required String stateJson,
+                Value<String> problemsJson = const Value.absent(),
+                Value<String?> movedTo = const Value.absent(),
+                Value<String?> notice = const Value.absent(),
+                required DateTime updatedAt,
+              }) => SyncStatesCompanion.insert(
+                feedId: feedId,
+                stateJson: stateJson,
+                problemsJson: problemsJson,
+                movedTo: movedTo,
+                notice: notice,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncStatesTable, SyncState>(table),
+                  $$SyncStatesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({feedId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (feedId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.feedId,
+                        referencedTable: $$SyncStatesTableReferences
+                            ._feedIdTable(db),
+                        referencedColumn: $$SyncStatesTableReferences
+                            ._feedIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SyncStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncStatesTable,
+      SyncState,
+      $$SyncStatesTableFilterComposer,
+      $$SyncStatesTableOrderingComposer,
+      $$SyncStatesTableAnnotationComposer,
+      $$SyncStatesTableCreateCompanionBuilder,
+      $$SyncStatesTableUpdateCompanionBuilder,
+      (SyncState, $$SyncStatesTableReferences),
+      SyncState,
+      PrefetchHooks Function({bool feedId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$FeedListsTableTableManager get feedLists =>
+      $$FeedListsTableTableManager(_db, _db.feedLists);
   $$FeedsTableTableManager get feeds =>
       $$FeedsTableTableManager(_db, _db.feeds);
   $$FeedKeysTableTableManager get feedKeys =>
@@ -5901,4 +8111,6 @@ class $AppDatabaseManager {
       $$ItemsTableTableManager(_db, _db.items);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$SyncStatesTableTableManager get syncStates =>
+      $$SyncStatesTableTableManager(_db, _db.syncStates);
 }

@@ -306,4 +306,126 @@ void main() {
     );
     expect(jsonEncode(again.toJson()), jsonEncode(first.state.toJson()));
   });
+
+  group('Load older', () {
+    test(
+      'reads the sealed chunk before those held, joined to the chain',
+      () async {
+        host.dir = 'spec/feeds/$_hex';
+        final first =
+            await reader(host).follow(root, history: 1) as SyncChecked;
+        expect(first.entries.map((e) => e.seq).toSet(), {1});
+        host.clear();
+        final older =
+            await reader(host).loadOlder(first.state, 0) as SyncChecked;
+        expect(older.problems, isEmpty);
+        expect(guids(older.entries), expectedGuids('spec', 0).sublist(0, 3));
+        expect(older.state, same(first.state));
+        expect(host.paths, ['posts/index.ansybl', 'posts/chunk/000000.ansybl']);
+      },
+    );
+
+    test("a chunk that doesn't join the chain is a problem", () async {
+      host.dir = 'spec/feeds/$_hex';
+      final first = await reader(host).follow(root, history: 1) as SyncChecked;
+      // Chunk 0 with an entry dropped since.
+      host.dir = 'dropped-entry/$_hex';
+      final older = await reader(host).loadOlder(first.state, 0) as SyncChecked;
+      expect(older.problems, isNotEmpty);
+    });
+
+    test('a chunk the index does not list is a problem', () async {
+      host.dir = 'spec/feeds/$_hex';
+      final first = await reader(host).follow(root) as SyncChecked;
+      final older = await reader(host).loadOlder(first.state, 5) as SyncChecked;
+      expect(older.problems.single.kind, ProblemKind.chunkIndex);
+      expect(older.entries, isEmpty);
+    });
+  });
+
+  group('checkMove (CORE §9)', () {
+    /// Serves every fixture root of [fixture]'s step 1 and step 2 at their
+    /// own feed roots, as two hosts would.
+    MockClient twoHosts(String fixture, List<http.BaseRequest> seen) =>
+        MockClient((request) async {
+          seen.add(request);
+          final url = request.url;
+          final segments = url.pathSegments;
+          final i = segments.indexOf('feeds');
+          if (i < 0 || i + 1 >= segments.length) {
+            return http.Response('', 404);
+          }
+          final hex = segments[i + 1];
+          final rest = segments.skip(i + 2).join('/');
+          // The old address serves step 1; anywhere else, step 2.
+          final step =
+              url.host == 'example.com' &&
+                  Directory('test/fixtures/1.1/$fixture/1/$hex').existsSync()
+              ? '1'
+              : '2';
+          final file = File('test/fixtures/1.1/$fixture/$step/$hex/$rest');
+          if (file.existsSync()) {
+            return http.Response.bytes(file.readAsBytesSync(), 200);
+          }
+          return http.Response('', 404);
+        });
+
+    Future<(FeedSync11, MoveChecked?)> run(String fixture) async {
+      final seen = <http.BaseRequest>[];
+      final r = FeedReader11(
+        FeedClient(client: twoHosts(fixture, seen), userAgent: 'test'),
+      );
+      final first = await r.follow(root) as SyncChecked;
+      expect(first.movedTo, isNotNull);
+      return (first.state, await r.checkMove(first.state));
+    }
+
+    test('a move to the same identity is followed, and read', () async {
+      final (_, moved) = await run('move');
+      expect(moved!.decision.kind, MoveKind.move);
+      expect(moved.decision.follow, isTrue);
+      expect(moved.target!.state.feedRoot.host, 'new.example');
+      expect(moved.target!.problems, isEmpty);
+    });
+
+    test('a rotation both bundles name is followed', () async {
+      final (held, moved) = await run('rotation');
+      expect(moved!.decision.kind, MoveKind.rotation);
+      expect(moved.decision.follow, isTrue);
+      expect(moved.target!.state.identity, isNot(held.identity));
+    });
+
+    test('a move to a stranger is not followed, and says why', () async {
+      final (_, moved) = await run('move-to-stranger');
+      expect(moved!.decision.follow, isFalse);
+      expect(moved.decision.reason, isNotNull);
+      expect(moved.target, isNull);
+    });
+
+    test('no move announced is null', () async {
+      host.dir = 'spec/feeds/$_hex';
+      final first = await reader(host).follow(root) as SyncChecked;
+      expect(await reader(host).checkMove(first.state), isNull);
+    });
+  });
+
+  group('readList (LIST §5)', () {
+    test("the spec's list, checked against its publisher's bundle", () async {
+      host.dir = 'spec/feeds/$_hex';
+      final read = await reader(host)
+          .readList(Uri.parse('$root/lists/follows.ansybl'));
+      expect(read.failure, isNull);
+      expect(read.check.problems, isEmpty);
+      expect(read.check.title, 'Who I follow');
+      expect(read.check.sources, hasLength(2));
+      expect(read.check.unlisted, isFalse);
+    });
+
+    test('a list that is not there is a failure', () async {
+      host.dir = 'spec/feeds/$_hex';
+      final read = await reader(host)
+          .readList(Uri.parse('$root/lists/nobody.ansybl'));
+      expect(read.failure?.statusCode, 404);
+    });
+  });
 }

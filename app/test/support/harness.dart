@@ -17,6 +17,8 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'feed_host11.dart';
+
 String fixture(String name) =>
     File('../packages/ansybl/test/fixtures/1.0/$name').readAsStringSync();
 
@@ -36,9 +38,15 @@ class FakeWeb {
   /// No connection: every request fails to connect (F10).
   bool offline = false;
 
+  /// A 1.1 test feed served as the feed root `exampleRoot`: its folder.
+  String? root11;
+
   late final client = MockClient((request) async {
     requested.add(request.url);
     if (offline) throw http.ClientException('Failed host lookup');
+    if (root11 case final dir?) {
+      if (serve11(dir, request) case final response?) return response;
+    }
     if (images[request.url.toString()] case final bytes?) {
       return http.Response.bytes(bytes, 200);
     }
@@ -59,6 +67,9 @@ class Harness {
   final opened = <Uri>[];
   final sharedOut = <(String, String?)>[];
   final imagesDir = Directory.systemTemp.createTempSync('ftl_widget_');
+
+  /// Entries a first fetch of a 1.1 feed reads (FeedLoader.history11).
+  int history11 = 100;
 
   Future<void> pump() async {
     addTearDown(() => imagesDir.delete(recursive: true));
@@ -85,6 +96,10 @@ class Harness {
             (ref) => FeedLoader(
               FeedClient(client: web.client, userAgent: 'test'),
               readAndCheck: readAndCheck,
+              run11: runHere11(
+                FeedClient(client: web.client, userAgent: 'test'),
+              ),
+              history11: history11,
             ),
           ),
           sharedTextProvider.overrideWithValue(shares.stream),

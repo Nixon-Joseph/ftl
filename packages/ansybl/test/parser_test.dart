@@ -461,13 +461,20 @@ void main() {
       expect(result.version.declared, const AnsyblVersion(1, 2));
     });
 
-    test('does not read a new major version or a 1.1 manifest yet', () {
+    test('does not read a new major version', () {
       expect(
         readFeedDocument(jsonEncode(minimalFeed()..['version'] = '2.0')),
         isA<FeedNotSupported>(),
       );
+    });
+
+    test('sends a 1.1 manifest to its feed root (Phase 6)', () {
       expect(
         readFeedDocument('{"type": "feed_manifest"}'),
+        isA<FeedIsRoot11>(),
+      );
+      expect(
+        readFeedDocument('{"type": "feed_manifest", "version": "2.0"}'),
         isA<FeedNotSupported>(),
       );
     });

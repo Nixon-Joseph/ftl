@@ -9,6 +9,7 @@ import 'package:ftl/data/database.dart';
 import 'package:ftl/features/common/refresh_message.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/feed_host11.dart';
 import 'support/harness.dart';
 
 void main() {
@@ -439,6 +440,146 @@ void main() {
       await tester.tap(find.byTooltip('Show all items'));
       await h.settle();
       expect(titles(tester), ['A read', 'A unread']);
+      await h.finish();
+    });
+  });
+
+  group('an Ansybl 1.1 feed (F5)', () {
+    testWidgets('previewed from its feed root, followed, and read', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      h.web.root11 = 'spec/feeds/$exampleHex';
+      await h.pump();
+
+      await h.addViaScreen('$exampleRoot');
+      expect(find.text('Field Notes'), findsOneWidget);
+      expect(find.textContaining('Ansybl 1.1 · 4 items'), findsOneWidget);
+      expect(find.text('4 items are signed by this feed'), findsOneWidget);
+      expect(find.textContaining("doesn't check out"), findsNothing);
+      expect(await h.db.select(h.db.feeds).get(), isEmpty);
+
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      expect(find.text('Following Field Notes'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget, reason: 'unread count');
+
+      // Every field of a 1.1 item is signed (D41): none is marked.
+      await tester.tap(find.text('Field Notes'));
+      await h.settle();
+      await tester.tap(find.text('Hello'));
+      await h.settle();
+      await tester.scrollUntilVisible(find.text('#meta'), 100);
+      expect(find.text('#ansybl'), findsOneWidget);
+      expect(find.textContaining('Not covered by the signature'), findsNothing);
+      expect(find.textContaining('not covered by the signature'), findsNothing);
+      await h.finish();
+    });
+
+    testWidgets('Load older at the end of the feed (F5)', (tester) async {
+      final h = Harness(tester)..history11 = 1;
+      h.web.root11 = 'spec/feeds/$exampleHex';
+      await h.pump();
+      await h.addViaScreen('$exampleRoot');
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      await tester.tap(find.text('Field Notes'));
+      await h.settle();
+      expect(find.text('Hello'), findsNothing);
+
+      await tester.tap(find.text('Load older'));
+      await h.settle();
+      expect(find.text('3 older items'), findsOneWidget);
+      expect(find.text('Hello'), findsOneWidget);
+      expect(find.text('Load older'), findsNothing, reason: 'none older');
+      await h.finish();
+    });
+
+    testWidgets("feed details lists a 1.1 feed's checks (F11)", (tester) async {
+      final h = Harness(tester);
+      h.web.root11 = 'changed-entry/$exampleHex';
+      await h.pump();
+      await h.addViaScreen('$exampleRoot');
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      await tester.tap(find.text('Field Notes'));
+      await h.settle();
+      await tester.tap(find.byTooltip('Feed details'));
+      await h.settle();
+
+      await tester.scrollUntilVisible(
+        find.text('Chunk 1 open, 6 entries in all'),
+        100,
+        // The list, not a key's selectable text.
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Chain'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      for (final what in ['Key bundle', 'Manifest', 'Head', 'Index']) {
+        expect(find.text(what), findsOneWidget, reason: what);
+      }
+      // The reply was changed: its chunk and the chain say so; the rest
+      // checks out.
+      expect(find.text('Chunk 0'), findsOneWidget);
+      expect(find.text('Chunk 1 (open)'), findsOneWidget);
+      expect(find.text('Checks out'), findsNWidgets(5));
+      expect(
+        find.textContaining("doesn't match (posts/chunk/000001.ansybl:"),
+        findsOneWidget,
+      );
+      expect(find.text('Feed details are not signed'), findsNothing);
+      await h.finish();
+    });
+
+    testWidgets('a feed list: one by one, or subscribe (D42)', (tester) async {
+      const listUrl = 'https://example.com/l/3f9c2a.ansybl';
+      final h = Harness(tester);
+      h.web.root11 = 'spec/feeds/$exampleHex';
+      h.web.pages[listUrl] = File('$fixtures11/spec/unlisted-list.ansybl')
+          .readAsStringSync();
+      await h.pump();
+      await h.addViaScreen(listUrl);
+
+      expect(find.text('Timeline for one reader'), findsOneWidget);
+      expect(
+        find.text('Feed list · 3 feeds · unlisted: shared by link'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('private'), findsNothing);
+      expect(find.text('Follow'), findsNWidgets(3));
+
+      // The example feed, on its own.
+      await tester.tap(find.text('Follow').last);
+      await h.settle();
+      expect(find.text('Following'), findsOneWidget);
+      expect(find.text('Follow'), findsNWidgets(2));
+
+      await tester.ensureVisible(find.text('Subscribe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Subscribe'));
+      await h.settle();
+      expect(
+        find.text('Subscribed to Timeline for one reader'),
+        findsOneWidget,
+      );
+      final feed = (await h.db.select(h.db.feeds).get()).single;
+      expect(feed.listId, isNull, reason: 'followed by the person first');
+      expect(await h.db.select(h.db.feedLists).get(), hasLength(1));
+      await h.finish();
+    });
+
+    testWidgets('a broken history shows on the preview (D10)', (tester) async {
+      final h = Harness(tester);
+      h.web.root11 = 'broken-chain/$exampleHex';
+      await h.pump();
+      await h.addViaScreen('$exampleRoot/feed.ansybl');
+      expect(
+        find.textContaining("This feed's history doesn't check out"),
+        findsOneWidget,
+      );
       await h.finish();
     });
   });

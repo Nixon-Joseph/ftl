@@ -53,8 +53,10 @@ final class ListFollower {
     final root = source.feedRoot.endsWith('/')
         ? source.feedRoot.substring(0, source.feedRoot.length - 1)
         : source.feedRoot;
-    final known = await FeedStore(_db)
-        .findByUrl([Uri.parse('$root/feed.ansybl')]);
+    final store = FeedStore(_db);
+    final known =
+        await store.findByUrl([Uri.parse('$root/feed.ansybl')]) ??
+        await store.findByFingerprint(source.fingerprint);
     if (known != null && known.followed) return SourceResult.alreadyFollowed;
     final read = await _loader.follow11(Uri.parse(root));
     if (read is! SyncChecked || read.state.identity.isEmpty) {

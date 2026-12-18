@@ -1,0 +1,19 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_manifest",
+  "fingerprint": "b3:d471b92c3aca7944af7b7c360f24f788d5562613f7d6eb86021718047b10a264",
+  "feed_root": "https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/d471b92c3aca7944af7b7c360f24f788d5562613f7d6eb86021718047b10a264",
+  "feeds": [
+    "posts"
+  ],
+  "title": "FTL demo: a stranger",
+  "description": "Not the same publisher: FTL must not follow a move here.",
+  "home_page_url": "https://github.com/Nixon-Joseph/ftl",
+  "language": "en",
+  "author": {
+    "name": "FTL demo",
+    "url": "https://github.com/Nixon-Joseph/ftl"
+  },
+  "updated_at": "2026-12-18T12:00:00Z",
+  "signature": "ed25519:gva4KSPyyGCudpIf8SCAFDUdLYer6DMq8zdZ5HViEZ8bgl0sK7VPFVIqFV1JJMfwyRcwnfPpPdKNI3QscJwjDA=="
+}

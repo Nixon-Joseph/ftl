@@ -6,7 +6,7 @@ FTL is an open-source reader for [Ansybl](https://github.com/pnixon/deshittify) 
 
 It's built with Flutter, for Android first and iOS later.
 
-> **Status:** early development, published as 0.x pre-releases. FTL reads Ansybl 1.0 feeds; Ansybl 1.1 comes next, and **1.0.0** will be the first stable release.
+> **Status:** published as 0.x pre-releases while it's tried in daily use; **1.0.0** will be the first stable release. FTL reads Ansybl 1.0 and 1.1 feeds.
 
 ## The name
 FTL means *faster than light*. It extends the pun in Ansybl's own name, after the ansible: in sci-fi, an ansible is any hypothetical or fictional apparatus that transmits and receives messages instantaneously (or superluminally) across vast cosmic distances with no delay.
@@ -47,6 +47,23 @@ eed7f6671551eb25cfe092297dbdca2616da02826f138b5e70b820a9ccadca5c
   EE:D7:F6:67:15:51:EB:25:CF:E0:92:29:7D:BD:CA:26:16:DA:02:82:6F:13:8B:5E:70:B8:20:A9:CC:AD:CA:5C
   ```
 - **With Obtainium or ObtainX**, nothing to do: Android itself refuses an update signed with a different key.
+
+## What the labels mean
+FTL checks every item's signature and labels the item with the result: in full on the item, and as a small mark in lists.
+
+| Label | What it means |
+|---|---|
+| **Verified** | Signed with the key of a feed you follow: it comes from who it says and is unchanged since it was published. |
+| **Signed by a key FTL doesn't recognise** | The item is intact, but the key that signed it belongs to no feed you follow, so who wrote it isn't confirmed. Following that author's feed makes it verified. Only an Ansybl 1.0 item that carries its own key can get this label. |
+| **Signature doesn't match** | The item may have been changed since it was published. |
+| **Couldn't be checked** | The signature is missing or not well formed, usually a mistake by the publisher. In a feed of a newer 1.x than FTL knows, a check that fails is shown this way too, as the rules may have changed. |
+
+Items that fail are shown with the label, never hidden. Some fields of an Ansybl 1.0 item aren't covered by its signature (the edit date, tags, counts and a few more): the item's details list them as *not covered by the signature*. An Ansybl 1.1 item is signed whole.
+
+A warning mark beside a feed means something about the feed itself needs a look, such as failed checks, a broken history, a changed key or a feed that hasn't answered for over a day. Tap it for the feed's details and a plain explanation.
+
+## Trying Ansybl 1.1
+Few feeds publish Ansybl 1.1 yet. The [demo feeds](demo/README.md) are served from this repository so you can try what FTL does with them on your phone: Load older, a move, a key rotation, a move FTL refuses, and feed lists.
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md).

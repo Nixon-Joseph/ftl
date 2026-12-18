@@ -180,7 +180,9 @@ class AddFeedController extends Notifier<AddFeedState> {
                 "FTL won't follow from it.",
               );
       case Loaded11(:final read, :final url):
-        final match = await store.findByUrl({url});
+        final match =
+            await store.findByUrl({url}) ??
+            await store.findByFingerprint(read.state.fingerprint);
         if (request != _request) return;
         if (match != null && match.followed) {
           state = AddAlreadyFollowing(match);
@@ -312,6 +314,10 @@ class AddFeedController extends Notifier<AddFeedState> {
           appVersion: await ref.read(appVersionProvider.future),
         ),
       };
+      if (p.read11 case final read? when read.movedTo != null) {
+        final refresher = await ref.read(refresherProvider.future);
+        await refresher.moveAfterFollow(id, read);
+      }
       if (!ref.mounted) return;
       state = AddFollowed(feedId: id, title: p.title);
     } on Object catch (e) {

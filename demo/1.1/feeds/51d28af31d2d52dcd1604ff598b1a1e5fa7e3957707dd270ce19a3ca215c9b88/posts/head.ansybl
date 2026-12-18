@@ -1,0 +1,12 @@
+{
+  "type": "feed_head",
+  "feed": "posts",
+  "seq": 0,
+  "open_bytes": 1429,
+  "open_count": 2,
+  "total_count": 2,
+  "tip": "b3:1c65eb92d0efda1cec9a6703fe35f126714ac3d69267147111d345263ffbe286",
+  "index_tip": "b3:f5dc1736eafe810c247f24afbdc35c023f48810c582b0f0a37850867faa5d585",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "signature": "ed25519:l++gWC+0poXoEEWKpxSw5J/of+0dWkxRMFCGZ0lUX4pv6I3HWsCFHXHzMO+7MDnsomUQORLr4RE4U3pUbuu8Dw=="
+}

@@ -319,6 +319,34 @@ void main() {
       return (id, await w.listEntry());
     }
 
+    test(
+      'a 1.1 feed already followed is known by its fingerprint (F1)',
+      () async {
+        w.moveFixture = 'move';
+        final outcome = await w.loader.load(exampleRoot) as Loaded11;
+        final id = await w.writer.saveRead11(read: outcome.read);
+        await w.refresher.moveAfterFollow(id, outcome.read);
+        // Now at new.example; offered at its old address, it's the same feed.
+        final again = await FeedStore(w.db).findByFingerprint('b3:$exampleHex');
+        expect(again?.id, id);
+        expect(
+          await FeedStore(w.db).findByFingerprint('b3:${'0' * 64}'),
+          isNull,
+        );
+      },
+    );
+
+    test('a move announced before following is checked right away', () async {
+      w.moveFixture = 'move';
+      final outcome = await w.loader.load(exampleRoot) as Loaded11;
+      final id = await w.writer.saveRead11(read: outcome.read);
+      await w.refresher.moveAfterFollow(id, outcome.read);
+      expect(
+        (await w.feed(id)).url,
+        'https://new.example/feeds/$exampleHex/feed.ansybl',
+      );
+    });
+
     test('a move to the same identity is followed quietly', () async {
       final (id, entry) = await moveAfterADay('move');
       expect(

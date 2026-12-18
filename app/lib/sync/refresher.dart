@@ -232,6 +232,16 @@ final class Refresher {
     }
   }
 
+  /// Checks the move a 1.1 feed announced when it was first read, as on
+  /// adding it: right away, not at the next daily manifest fetch.
+  Future<void> moveAfterFollow(int feedId, SyncChecked read) async {
+    if (read.movedTo == null) return;
+    final held = await (_db.select(
+      _db.syncStates,
+    )..where((s) => s.feedId.equals(feedId))).getSingleOrNull();
+    if (held != null) await _move11(feedId, held, read);
+  }
+
   /// A followed 1.1 feed announced a move (CORE §9): followed when
   /// `resolveMove` allows, refused and told otherwise. A refused move is
   /// checked again only when the manifest is fetched again (daily) or the

@@ -19,3 +19,5 @@ A 1.1 feed is a folder of files (a feed root), not one document, so each fixture
 **The reference checker's verdict** on each feed root, on its own, is recorded in `expected.json` as `reference`, and FTL's checker must agree with it, except where `differsFromReference` says why: a reader must skip entry types it doesn't know (CORE §6.1) and treat a short open chunk as a stale cache (CHUNK §8.1), where the reference checker, written for publishers, reports both.
 
 **Test-only key.** The example is signed with RFC 8032's TEST 1 key, whose private half is public; the extra identities in the move and rotation fixtures are derived from published labels. Nothing they sign proves anything outside these tests.
+
+**Not fixtures: the demo feeds.** `demo/1.1/` at the top of the repository holds 1.1 feeds to try in the app on a phone, served from GitHub (see `demo/README.md`). They're made by `tool/make_demo_1_1.mjs`, the same way, and checked by `test/demo_test.dart`. Unlike fixtures they may be remade at any time.

@@ -147,7 +147,7 @@ class _ItemBody extends ConsumerWidget {
     final title = item.title?.trim() ?? '';
     final author = (item.authorName ?? entry.feed.authorName)?.trim() ?? '';
     final replyTo = webUri(item.inReplyTo);
-    final label = labelOf(ref, item);
+    final label = labelOf(ref, entry);
     final attachments = item.attachments;
     final images = [
       for (final a in attachments)

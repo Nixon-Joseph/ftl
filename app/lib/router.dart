@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'features/about/about_screen.dart';
 import 'features/add/add_feed_screen.dart';
 import 'features/all/all_screen.dart';
+import 'features/details/feed_details_screen.dart';
 import 'features/feed/feed_screen.dart';
 import 'features/feeds/feeds_screen.dart';
 import 'features/home/home_shell.dart';
@@ -26,6 +27,7 @@ abstract final class Routes {
 
   /// One feed's items (F8).
   static String feed(int feedId) => '/feed/$feedId';
+  static String feedDetails(int feedId) => '/feed/$feedId/details';
 
   /// One item, by its row id (F8).
   static String item(int id) => '/item/$id';
@@ -86,6 +88,13 @@ GoRouter createRouter() {
                     path: 'feed/:id',
                     parentNavigatorKey: root,
                     builder: (context, state) => FeedScreen(
+                      feedId: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'feed/:id/details',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => FeedDetailsScreen(
                       feedId: int.parse(state.pathParameters['id']!),
                     ),
                   ),

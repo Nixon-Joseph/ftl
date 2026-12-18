@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
-import '../../sync/refresher.dart';
-import '../add/messages.dart';
+import '../../router.dart';
 import '../common/item_list.dart';
+import '../common/refresh_feed.dart';
+import '../common/version_messages.dart';
 
 /// One feed's items, newest first (F8).
 class FeedScreen extends ConsumerWidget {
@@ -24,38 +26,7 @@ class FeedScreen extends ConsumerWidget {
     };
 
     Future<void> refresh() async {
-      if (feed == null || !feed.followed) return;
-      final refresher = await ref.read(refresherProvider.future);
-      // A pull refreshes now, unless the feed is backing off (F3).
-      if (!refresher.isDue(feed, RefreshTrigger.pull)) return;
-      final result = await refresher.refresh(feed);
-      if (!context.mounted) return;
-      if (result == RefreshResult.offline) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text(
-                "Couldn't connect. If you're offline, everything already "
-                'fetched can still be read.',
-              ),
-            ),
-          );
-        return;
-      }
-      if (result != RefreshResult.failed) return;
-      final current = await ref.read(feedProvider(feedId).future);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              "Couldn't refresh: "
-              '${current?.lastErrorMessage ?? storedErrorSummary(current?.lastError ?? '')}',
-            ),
-          ),
-        );
+      if (feed != null) await refreshOneFeed(context, ref, feed, pull: true);
     }
 
     return Scaffold(
@@ -64,12 +35,62 @@ class FeedScreen extends ConsumerWidget {
         actions: [
           MarkAllReadButton(feedId: feedId),
           const UnreadOnlyButton(),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'Feed details',
+            onPressed: () => context.push(Routes.feedDetails(feedId)),
+          ),
         ],
       ),
-      body: ItemList(
-        items: items,
-        onRefresh: refresh,
-        empty: unreadOnly ? 'No unread items' : 'This feed has no items yet',
+      body: Column(
+        children: [
+          // A feed of a version FTL doesn't fully know says so (F6, D9).
+          if (feed?.support case 'partial' || 'none')
+            _VersionBanner(
+              feed!.support == 'none'
+                  ? noSupportMessage(feed.versionText)
+                  : partialSupportMessage(feed.versionText),
+            ),
+          Expanded(
+            child: ItemList(
+              items: items,
+              onRefresh: refresh,
+              empty: unreadOnly
+                  ? 'No unread items'
+                  : 'This feed has no items yet',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VersionBanner extends StatelessWidget {
+  const _VersionBanner(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: scheme.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: scheme.onSecondaryContainer),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

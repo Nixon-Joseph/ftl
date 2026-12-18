@@ -137,10 +137,40 @@ void main() {
       await h.pump();
 
       await h.addViaScreen(feedUrl);
-      expect(find.textContaining("can't read yet"), findsOneWidget);
+      const message =
+          "This feed uses Ansybl 2.0, which FTL can't read yet. It will be "
+          'tried again after FTL updates.';
+      expect(find.text('$message You can follow it now.'), findsOneWidget);
       await tester.tap(find.text('Follow'));
       await h.settle();
-      expect(find.text("Uses a version FTL can't read yet"), findsOneWidget);
+      expect(
+        find.text("Uses Ansybl 2.0, which FTL can't read yet"),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Warnings'));
+      await h.settle();
+      expect(find.text(message), findsOneWidget);
+      await h.finish();
+    });
+
+    testWidgets('a newer 1.x is read, with a banner (F6, D9)', (tester) async {
+      final h = Harness(tester);
+      h.web.pages[feedUrl] = fixture('version-1.2.ansybl');
+      await h.pump();
+
+      const banner =
+          'This feed uses Ansybl 1.2, which this version of FTL '
+          "doesn't fully support. Some content may be missing.";
+      await h.addViaScreen(feedUrl);
+      expect(find.text(banner), findsOneWidget);
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      expect(find.byTooltip('Warnings'), findsNothing);
+
+      await tester.tap(find.text('FTL test feed'));
+      await h.settle();
+      expect(find.text(banner), findsOneWidget);
+      expect(find.byType(ListTile), findsNWidgets(2), reason: 'its items');
       await h.finish();
     });
 
@@ -857,9 +887,20 @@ void main() {
       await tester.tap(find.text('Trust the new key'));
       await h.settle();
       expect(find.text('Trust the new key for DevelGame?'), findsOneWidget);
-      expect(find.textContaining('ed25519:A6EHv/POEL4d'), findsOneWidget);
-      expect(find.textContaining('ed25519:QpsuWQq3Ww'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Trust the new key'));
+      // Shortened in the dialog; in full behind it, in feed details.
+      expect(find.text('ed25519:A6EHv/POEL4d…'), findsOneWidget);
+      expect(find.text('ed25519:QpsuWQq3WwsP…'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, 'Trust the new key'),
+        ),
+      );
+      await h.settle();
+      // Feed details now show the new key as the feed's key.
+      expect(find.text('New key, not trusted yet'), findsNothing);
+      expect(find.text('Earlier key'), findsOneWidget);
+      await tester.pageBack();
       await h.settle();
 
       expect(find.byTooltip('Warnings'), findsNothing);
@@ -914,6 +955,61 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Verified')), findsWidgets);
       await h.finish();
     });
+  });
+
+  testWidgets('feed details (F11): address, key, checks, notes, actions', (
+    tester,
+  ) async {
+    final h = Harness(tester);
+    // The details list, not the scrollables inside selectable text.
+    Future<void> scrollTo(Finder f) => tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    h.web.pages[feedUrl] = fixture('bare-version.ansybl');
+    await h.pump();
+    await h.addViaScreen(feedUrl);
+    await tester.tap(find.text('Follow'));
+    await h.settle();
+    await tester.pump(const Duration(seconds: 5));
+    await h.settle();
+
+    await tester.tap(find.text('FTL test feed'));
+    await h.settle();
+    await tester.tap(find.byTooltip('Feed details'));
+    await h.settle();
+
+    await tester.tap(find.byTooltip('Copy address'));
+    await h.settle();
+    expect(find.text('Address copied'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Refresh now'));
+    await h.settle();
+    expect(find.text('Refreshed'), findsOneWidget);
+
+    expect(find.text(feedUrl), findsOneWidget);
+    expect(find.text('Ansybl 1.0'), findsOneWidget);
+    expect(
+      find.textContaining('Fingerprint b3:'),
+      findsOneWidget,
+      reason: 'BLAKE3 of the key, as 1.1 names identities (D41)',
+    );
+    await scrollTo(find.text('Items stored'));
+    expect(find.text('1'), findsOneWidget, reason: 'items stored');
+    expect(find.text('1 item: Verified'), findsOneWidget);
+
+    // A tolerated schema problem is listed for the publisher (F4).
+    await scrollTo(find.text('Read around'));
+    expect(find.text('version'), findsOneWidget);
+
+    await scrollTo(find.text('Unfollow'));
+    await tester.tap(find.text('Unfollow'));
+    await h.settle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Unfollow'));
+    await h.settle();
+    expect(find.text('No feeds yet'), findsOneWidget);
+    await h.finish();
   });
 
   testWidgets('offline (F10): everything opens, and a pull says offline', (

@@ -1,5 +1,6 @@
 import 'dart:io' show Directory;
 
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:ansybl/ansybl.dart' show FeedClient;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -184,5 +185,24 @@ final trustedKeysProvider = StreamProvider<TrustedKeys>(
 
 /// One item's label, recomputed when feeds are followed or unfollowed;
 /// null until the trusted keys are read, so no wrong label flashes.
-ItemLabel? labelOf(WidgetRef ref, Item item) =>
-    ref.watch(trustedKeysProvider).value?.labelOf(item);
+ItemLabel? labelOf(WidgetRef ref, ItemEntry entry) => ref
+    .watch(trustedKeysProvider)
+    .value
+    ?.labelOf(entry.item, partialSupport: entry.feed.support == 'partial');
+
+/// Every stored item of one feed, unfiltered: for feed details (F11).
+final feedAllItemsProvider = StreamProvider.family<List<ItemEntry>, int>(
+  (ref, feedId) => ref.watch(itemStoreProvider).watchItems(feedId: feedId),
+);
+
+/// Every key seen for one feed, newest first (F11, D16).
+final feedKeysProvider = StreamProvider.family<List<FeedKey>, int>((
+  ref,
+  feedId,
+) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.feedKeys)
+        ..where((k) => k.feedId.equals(feedId))
+        ..orderBy([(k) => OrderingTerm.desc(k.lastSeenAt)]))
+      .watch();
+});

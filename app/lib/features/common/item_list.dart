@@ -137,7 +137,7 @@ class ItemTile extends ConsumerWidget {
     final item = entry.item;
     final unread = !item.read;
     final when = timeAgo(context, entry.date, now);
-    final label = labelOf(ref, item);
+    final label = labelOf(ref, entry);
 
     return MergeSemantics(
       child: ListTile(

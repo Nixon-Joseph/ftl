@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
+import 'package:ftl/features/common/version_messages.dart';
 import 'package:ftl/trust/labels.dart';
 import 'package:ftl/trust/trusted_keys.dart';
 
@@ -73,5 +74,33 @@ void main() {
       keys.labelOf(item(a, null, SignatureStatus.malformed)),
       ItemLabel.unchecked,
     );
+  });
+
+  test('in a newer 1.x, a failed check is "couldn\'t be checked" (D9)', () {
+    expect(
+      labelFor(
+        status: SignatureStatus.mismatch,
+        signedBy: 'ed25519:A',
+        trustedKeys: {'ed25519:A'},
+        partialSupport: true,
+      ),
+      ItemLabel.unchecked,
+    );
+    expect(
+      labelFor(
+        status: SignatureStatus.valid,
+        signedBy: 'ed25519:A',
+        trustedKeys: {'ed25519:A'},
+        partialSupport: true,
+      ),
+      ItemLabel.verified,
+    );
+  });
+
+  test('version names', () {
+    expect(versionName('https://ansybl.org/version/1.2'), 'Ansybl 1.2');
+    expect(versionName('2.0'), 'Ansybl 2.0');
+    expect(versionName('soon'), 'a newer version');
+    expect(versionName(null), 'a newer version');
   });
 }

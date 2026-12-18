@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:ansybl/ansybl.dart';
 import 'package:test/test.dart';
 
@@ -82,13 +85,22 @@ void main() {
       },
     );
 
-    test('a 1.1 manifest is recognised but not read before Phase 5', () {
+    test('a 1.1 manifest is recognised by its type (CORE §8.1)', () {
       final info = detectVersion({
-        'feed_manifest': <String, Object?>{},
+        'type': 'feed_manifest',
         'version': 'https://ansybl.org/version/1.1',
       });
       expect(info.shape, DocumentShape.manifest);
       expect(info.support, Support.none);
+      expect(info.declared, const AnsyblVersion(1, 1));
+    });
+
+    test("the spec's example manifest is a 1.1 manifest", () {
+      final manifest = File(
+        'test/fixtures/1.1/spec/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/feed.ansybl',
+      ).readAsStringSync();
+      final info = detectVersion(jsonDecode(manifest));
+      expect(info.shape, DocumentShape.manifest);
       expect(info.declared, const AnsyblVersion(1, 1));
     });
 

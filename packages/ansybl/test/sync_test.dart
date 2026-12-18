@@ -1,0 +1,309 @@
+// Reading 1.1 feeds over HTTP (ANSYBL-CHUNK §10): a first fetch, then polls
+// that fetch only what's new. The server serves the 1.1 fixtures, a step at
+// a time, as a host would: ETags, 304s and byte ranges.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ansybl/ansybl.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:test/test.dart';
+
+const _hex = '6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062';
+final root = Uri.parse('https://example.com/feeds/$_hex');
+
+/// Serves one fixture folder as the feed root at [root], honouring
+/// `If-None-Match` and `Range`, and records every request.
+class FeedHost {
+  String? dir;
+  final requests = <http.BaseRequest>[];
+
+  /// Answer ranges with the whole object, as some hosts do.
+  bool ignoreRanges = false;
+
+  late final client = MockClient((request) async {
+    requests.add(request);
+    final url = '${request.url}';
+    final prefix = '$root/';
+    final file = File(
+      'test/fixtures/1.1/$dir/${url.startsWith(prefix) ? url.substring(prefix.length) : '-'}',
+    );
+    if (!url.startsWith(prefix) || !file.existsSync()) {
+      return http.Response('not found', 404);
+    }
+    final bytes = file.readAsBytesSync();
+    final etag = '"${blake3Hash(bytes).substring(3, 19)}"';
+    if (request.headers['If-None-Match'] == etag) {
+      return http.Response('', 304, headers: {'etag': etag});
+    }
+    final range = request.headers['Range'];
+    if (range != null && !ignoreRanges) {
+      final from = int.parse(RegExp(r'^bytes=(\d+)-$').firstMatch(range)![1]!);
+      if (from >= bytes.length) return http.Response('', 416);
+      return http.Response.bytes(
+        bytes.sublist(from),
+        206,
+        headers: {'etag': etag},
+      );
+    }
+    return http.Response.bytes(bytes, 200, headers: {'etag': etag});
+  });
+
+  void clear() => requests.clear();
+
+  List<String> get paths => [
+    for (final r in requests) '${r.url}'.substring('$root/'.length),
+  ];
+}
+
+FeedReader11 reader(FeedHost host, {int rangeThreshold = 16384}) =>
+    FeedReader11(
+      FeedClient(client: host.client, userAgent: 'ansybl-test'),
+      rangeThreshold: rangeThreshold,
+    );
+
+Future<SyncChecked> follow(FeedHost host, String dir, {FeedReader11? r}) async {
+  host.dir = dir;
+  final result = await (r ?? reader(host)).follow(root);
+  expect(result, isA<SyncChecked>());
+  return result as SyncChecked;
+}
+
+/// The guids of [entries], for comparing with the fixtures.
+List<String> guids(List<Entry11> entries) => [for (final e in entries) e.guid];
+
+void main() {
+  late FeedHost host;
+  setUp(() => host = FeedHost());
+
+  final expected = jsonDecode(
+    File('test/fixtures/1.1/expected.json').readAsStringSync(),
+  ) as Map<String, Object?>;
+  List<String> expectedGuids(String fixture, int step) => [
+    for (final e
+        in (((expected[fixture]! as Map)['steps']! as List)[step]
+                as Map)['entries']!
+            as List)
+      (e as Map)['guid']! as String,
+  ];
+
+  test(
+    'first fetch: manifest, key bundle, head, index and chunks, checked',
+    () async {
+      final first = await follow(host, 'spec/feeds/$_hex');
+      expect(first.problems, isEmpty);
+      expect(guids(first.entries), expectedGuids('spec', 0));
+      expect(first.state.fingerprint, 'b3:$_hex');
+      expect(first.state.posts.totalCount, 6);
+      expect(first.manifest?['title'], 'Field Notes');
+      expect(first.state.headEtag, isNotNull);
+    },
+  );
+
+  test('first fetch with little history reads only the newest chunk', () async {
+    host.dir = 'spec/feeds/$_hex';
+    final first = await reader(host).follow(root, history: 1) as SyncChecked;
+    expect(first.problems, isEmpty);
+    expect(guids(first.entries), expectedGuids('spec', 0).sublist(3));
+    expect(host.paths, isNot(contains('posts/chunk/000000.ansybl')));
+    // The count still covers the chunk not read, from the index.
+    expect(first.state.posts.totalCount, 6);
+  });
+
+  test(
+    'a poll with nothing new costs one conditional request (a 304)',
+    () async {
+      final first = await follow(host, 'spec/feeds/$_hex');
+      host.clear();
+      final r = await reader(host).poll(first.state);
+      expect(r, isA<SyncUnchanged>());
+      expect(host.paths, ['posts/head.ansybl']);
+      expect(
+        host.requests.single.headers['If-None-Match'],
+        first.state.headEtag,
+      );
+    },
+  );
+
+  group('new entries in the open chunk', () {
+    test('fetched as a range: no If-Range, identity encoding', () async {
+      final r = reader(host, rangeThreshold: 0);
+      final first = await follow(host, 'grows-in-open-chunk/1/$_hex', r: r);
+      host
+        ..dir = 'grows-in-open-chunk/2/$_hex'
+        ..clear();
+      final next = await r.poll(first.state) as SyncChecked;
+      expect(next.problems, isEmpty);
+      expect(
+        guids(next.entries),
+        expectedGuids('grows-in-open-chunk', 1).sublist(5),
+      );
+      // The sealed chunk isn't fetched again (CHUNK §10.2). (The index is:
+      // the publisher rewrote it, so the head's index_tip changed.)
+      expect(host.paths.first, 'posts/head.ansybl');
+      expect(host.paths.last, 'posts/chunk/000001.ansybl');
+      expect(host.paths, isNot(contains('posts/chunk/000000.ansybl')));
+      final range = host.requests.last.headers;
+      expect(range['Range'], 'bytes=${first.state.posts.openBytes}-');
+      expect(range['Accept-Encoding'], 'identity');
+      expect(range.containsKey('If-Range'), isFalse);
+      expect(next.state.posts.totalCount, 6);
+    });
+
+    test('fetched whole when small, held entries checked again', () async {
+      final first = await follow(host, 'grows-in-open-chunk/1/$_hex');
+      host
+        ..dir = 'grows-in-open-chunk/2/$_hex'
+        ..clear();
+      final next = await reader(host).poll(first.state) as SyncChecked;
+      expect(next.problems, isEmpty);
+      expect(
+        guids(next.entries),
+        expectedGuids('grows-in-open-chunk', 1).sublist(5),
+      );
+      expect(host.requests.last.headers.containsKey('Range'), isFalse);
+    });
+
+    test('a host that ignores the range: the whole chunk is checked', () async {
+      final r = reader(host, rangeThreshold: 0);
+      final first = await follow(host, 'grows-in-open-chunk/1/$_hex', r: r);
+      host
+        ..dir = 'grows-in-open-chunk/2/$_hex'
+        ..ignoreRanges = true;
+      final next = await r.poll(first.state) as SyncChecked;
+      expect(next.problems, isEmpty);
+      expect(
+        guids(next.entries),
+        expectedGuids('grows-in-open-chunk', 1).sublist(5),
+      );
+    });
+  });
+
+  test(
+    'past a seal: the rest of the old chunk with its seal, then the new one',
+    () async {
+      final first = await follow(host, 'grows-past-a-seal/1/$_hex');
+      host
+        ..dir = 'grows-past-a-seal/2/$_hex'
+        ..clear();
+      final next = await reader(host).poll(first.state) as SyncChecked;
+      expect(next.problems, isEmpty, reason: next.problems.join('\n'));
+      expect(
+        guids(next.entries),
+        expectedGuids('grows-past-a-seal', 1).sublist(3),
+      );
+      expect(host.paths, [
+        'posts/head.ansybl',
+        'posts/index.ansybl',
+        'posts/chunk/000000.ansybl',
+        'posts/chunk/000001.ansybl',
+      ]);
+      expect(
+        host.requests[2].headers['Range'],
+        'bytes=${first.state.posts.openBytes}-',
+      );
+      expect(next.state.posts.seq, 1);
+      expect(next.state.posts.totalCount, 6);
+
+      // And the poll after that is a 304.
+      host.clear();
+      expect(await reader(host).poll(next.state), isA<SyncUnchanged>());
+    },
+  );
+
+  test('a rollback is an integrity failure, and the state stays', () async {
+    final first = await follow(host, 'rollback-seq/1/$_hex');
+    host.dir = 'rollback-seq/2/$_hex';
+    final next = await reader(host).poll(first.state) as SyncChecked;
+    expect(next.problems.map((p) => p.kind), contains(ProblemKind.regression));
+    expect(next.state, same(first.state));
+  });
+
+  test(
+    'a hard redaction with its record: chunks fetched again, no failure',
+    () async {
+      final first = await follow(host, 'hard-redaction/1/$_hex');
+      host.dir = 'hard-redaction/2/$_hex';
+      final next = await reader(host).poll(first.state) as SyncChecked;
+      expect(next.problems, isEmpty, reason: next.problems.join('\n'));
+      expect(next.rewrittenFrom, 0);
+      expect(
+        next.entries
+            .where((e) => e.kind == EntryKind.redacted)
+            .map((e) => e.guid),
+        [expectedGuids('hard-redaction', 1)[1]],
+      );
+    },
+  );
+
+  test('the same rewrite without a record is an integrity failure', () async {
+    final first = await follow(host, 'hard-redaction-no-record/1/$_hex');
+    host.dir = 'hard-redaction-no-record/2/$_hex';
+    final next = await reader(host).poll(first.state) as SyncChecked;
+    expect(next.problems.map((p) => p.kind), contains(ProblemKind.rewrite));
+    expect(next.state, same(first.state));
+  });
+
+  test(
+    'a stale open chunk: kept to retry, and the head fetched again',
+    () async {
+      final first = await follow(host, 'stale-open-chunk/$_hex');
+      expect(first.problems, isEmpty);
+      expect(first.stale, isTrue);
+      expect(first.state.headEtag, isNull);
+    },
+  );
+
+  test('a move is reported', () async {
+    final first = await follow(host, 'move/1/$_hex');
+    expect(first.movedTo, 'https://new.example/feeds/$_hex/feed.ansybl');
+  });
+
+  test('the manifest is fetched again after a day', () async {
+    final t = DateTime.utc(2026, 12, 18);
+    host.dir = 'spec/feeds/$_hex';
+    final first = await reader(host).follow(root, now: t) as SyncChecked;
+    host.clear();
+    expect(
+      await reader(host)
+          .poll(first.state, now: t.add(const Duration(hours: 23))),
+      isA<SyncUnchanged>(),
+    );
+    final later = await reader(
+      host,
+    ).poll(first.state, now: t.add(const Duration(hours: 25))) as SyncChecked;
+    expect(later.problems, isEmpty);
+    expect(later.manifest?['title'], 'Field Notes');
+    expect(later.state.manifestCheckedAt, t.add(const Duration(hours: 25)));
+  });
+
+  test(
+    'a 1.0 feed document where a manifest was expected is read as 1.0',
+    () async {
+      final text = File('test/fixtures/1.0/valid.ansybl').readAsStringSync();
+      final client = MockClient(
+        (request) async =>
+            '${request.url}' == 'https://fixtures.example/feed.ansybl'
+            ? http.Response.bytes(utf8.encode(text), 200)
+            : http.Response('not found', 404),
+      );
+      final r = FeedReader11(
+        FeedClient(client: client, userAgent: 'ansybl-test'),
+      );
+      final result = await r.follow(
+        Uri.parse('https://fixtures.example/feed.ansybl'),
+      );
+      expect(result, isA<SyncIsFeed10>());
+      expect(readFeedDocument((result as SyncIsFeed10).text), isA<FeedRead>());
+    },
+  );
+
+  test('the state survives a round trip through JSON', () async {
+    final first = await follow(host, 'spec/feeds/$_hex');
+    final again = FeedSync11.fromJson(
+      jsonDecode(jsonEncode(first.state.toJson())) as Map<String, Object?>,
+    );
+    expect(jsonEncode(again.toJson()), jsonEncode(first.state.toJson()));
+  });
+}

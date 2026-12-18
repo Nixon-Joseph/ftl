@@ -99,7 +99,7 @@ extension on AnsyblVersion {
 /// Tells which version a decoded document is, and how far FTL can read it
 /// (D7, D9).
 ///
-/// The layout decides: a `feed_manifest` is 1.1; a `version` string with an
+/// The layout decides: `"type": "feed_manifest"` is 1.1; a `version` string with an
 /// `items` array is the 1.0 layout. In the 1.0 layout, a missing or
 /// unrecognised version is read as 1.0 (the parser notes it), a newer 1.x is
 /// read partially, and a new major version isn't read.
@@ -118,8 +118,9 @@ VersionInfo detectVersion(Object? document) {
       ? null
       : AnsyblVersion.tryParse(versionText);
 
-  if (document.containsKey('feed_manifest')) {
-    // 1.1 is read from Phase 5 on; until then, it can't be read.
+  if (document['type'] == 'feed_manifest') {
+    // A 1.1 manifest (ANSYBL-CORE §8.1). The package checks 1.1 feed roots
+    // (checkFeedRoot11); until the app reads them, it can't be read here.
     return VersionInfo(
       shape: DocumentShape.manifest,
       support: Support.none,

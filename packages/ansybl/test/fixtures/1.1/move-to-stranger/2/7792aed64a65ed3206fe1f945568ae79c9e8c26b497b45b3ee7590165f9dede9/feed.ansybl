@@ -1,0 +1,12 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_manifest",
+  "fingerprint": "b3:7792aed64a65ed3206fe1f945568ae79c9e8c26b497b45b3ee7590165f9dede9",
+  "feed_root": "https://example.com/feeds/7792aed64a65ed3206fe1f945568ae79c9e8c26b497b45b3ee7590165f9dede9",
+  "feeds": [
+    "posts"
+  ],
+  "title": "Not Field Notes",
+  "updated_at": "2026-09-01T12:00:00Z",
+  "signature": "ed25519:hvUqx8Fd4GqvQ2IZN4WURMg0roZpgIiaOdop5XNR7/JEYrt5B5p1/ZgZLaH6myVfeqBC1wJXpiLE8gV3LXTGDQ=="
+}

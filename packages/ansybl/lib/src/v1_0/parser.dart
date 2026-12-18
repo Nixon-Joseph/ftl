@@ -125,6 +125,10 @@ const _itemFields = {
   'interactions',
   'signature',
 };
+
+/// A 1.1 content item: a 1.0 item with `guid` and `prev`, and `restricted`
+/// on a preview (ANSYBL-CORE §7.2).
+const _itemFields11 = {..._itemFields, 'guid', 'prev', 'restricted'};
 const _attachmentFields = {
   'url',
   'mime_type',
@@ -245,9 +249,13 @@ final class _Reader {
     return parsed;
   }
 
-  Author? author(Map<String, Object?> object, String path) {
+  Author? author(
+    Map<String, Object?> object,
+    String path, {
+    bool keyRequired = true,
+  }) {
     unknownFields(object, path, _authorFields);
-    final keyText = string(object, 'public_key', path, required: true);
+    final keyText = string(object, 'public_key', path, required: keyRequired);
     Ed25519PublicKey? key;
     if (keyText != null) {
       try {
@@ -266,7 +274,7 @@ final class _Reader {
     );
   }
 
-  Item? item(Object? value, String path) {
+  Item? item(Object? value, String path, {bool v11 = false}) {
     if (value is! Map<String, Object?>) {
       note(path, "isn't an object and is left out");
       return null;
@@ -280,7 +288,7 @@ final class _Reader {
     if (idUri == null || !idUri.isScheme('https')) {
       note(_join(path, 'id'), 'should be an https:// address');
     }
-    unknownFields(value, path, _itemFields);
+    unknownFields(value, path, v11 ? _itemFields11 : _itemFields);
 
     final contentText = string(value, 'content_text', path);
     final contentHtml = string(value, 'content_html', path);
@@ -300,7 +308,13 @@ final class _Reader {
     if (value.containsKey('author')) {
       final rawAuthor = value['author'];
       if (rawAuthor is Map<String, Object?>) {
-        author = this.author(rawAuthor, _join(path, 'author'));
+        // In 1.1 the author is display information only; its key, if
+        // any, is ignored (ANSYBL-CORE §7.2).
+        author = this.author(
+          rawAuthor,
+          _join(path, 'author'),
+          keyRequired: !v11,
+        );
       } else {
         note(_join(path, 'author'), 'should be an object');
       }
@@ -311,6 +325,7 @@ final class _Reader {
     return Item(
       id: id,
       raw: value,
+      guid: v11 ? value['guid'] as String? : null,
       uuid: string(value, 'uuid', path),
       url: url(value, 'url', path, required: true),
       title: string(value, 'title', path, maxLength: 200),
@@ -427,4 +442,16 @@ final class _Reader {
       extensions: _extensions(value),
     );
   }
+}
+
+/// Reads one Ansybl 1.1 content item, an entry with no `type`, as leniently
+/// as a 1.0 item (F4): an Ansybl 1.0 item with `guid` and `prev` added
+/// (ANSYBL-CORE §7.2). `null` if it has no `id`. [path] names it in notes.
+({Item? item, List<SchemaNote> notes}) readItem11(
+  Map<String, Object?> entry,
+  String path,
+) {
+  final r = _Reader();
+  final item = r.item(entry, path, v11: true);
+  return (item: item, notes: r.notes);
 }

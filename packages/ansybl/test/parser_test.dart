@@ -467,7 +467,7 @@ void main() {
         isA<FeedNotSupported>(),
       );
       expect(
-        readFeedDocument('{"feed_manifest": {}}'),
+        readFeedDocument('{"type": "feed_manifest"}'),
         isA<FeedNotSupported>(),
       );
     });

@@ -52,25 +52,27 @@ class _RemoteImageState extends ConsumerState<RemoteImage> {
       );
     }
 
-    return Semantics(
-      image: true,
-      label: label,
-      child: _sized(
-        Image(
-          image: FtlImage(widget.url, store),
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-          frameBuilder: (_, child, frame, sync) => sync || frame != null
-              ? child
-              : ColoredBox(
+    // The image says its description; a failed one says only that it
+    // couldn't load (errorBuilder's widget replaces the image's semantics).
+    return _sized(
+      Image(
+        image: FtlImage(widget.url, store),
+        fit: BoxFit.contain,
+        semanticLabel: label,
+        frameBuilder: (_, child, frame, sync) => sync || frame != null
+            ? child
+            : Semantics(
+                image: true,
+                label: label,
+                child: ColoredBox(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
-          errorBuilder: (_, _, _) => _Placeholder(
-            icon: Icons.broken_image_outlined,
-            title: description.isEmpty ? 'Image' : description,
-            subtitle: "${widget.url.host} · couldn't load",
-            semanticsLabel: "$label. Couldn't load",
-          ),
+              ),
+        errorBuilder: (_, _, _) => _Placeholder(
+          icon: Icons.broken_image_outlined,
+          title: description.isEmpty ? 'Image' : description,
+          subtitle: "${widget.url.host} · couldn't load",
+          semanticsLabel: "$label. Couldn't load",
         ),
       ),
     );

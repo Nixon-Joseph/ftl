@@ -112,8 +112,11 @@ void main() {
     await h.settle();
 
     // The feed's letter icon isn't read; the count says what it counts.
+    // When it changed is relative to today, so any wording of it will do.
     expect(
-      find.bySemanticsLabel('FTL test feed\nChanged 5 days ago\n3 unread'),
+      find.bySemanticsLabel(
+        RegExp(r'^FTL test feed\nChanged [^\n]+\n3 unread$'),
+      ),
       findsOneWidget,
     );
 

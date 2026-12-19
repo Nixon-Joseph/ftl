@@ -32,9 +32,12 @@ final class FeedLoader {
   /// Reads a 1.1 feed for the first time: [address] is its feed root or
   /// manifest (F1, ANSYBL-CHUNK §10.1).
   Future<Sync11> follow11(Uri address) {
+    // Locals only: a task that names a field captures this loader and its
+    // HTTP client, which can't be sent to the background isolate.
     final now = _clock();
+    final history = history11;
     return _run11(
-      (reader) => reader.follow(address, history: history11, now: now),
+      (reader) => reader.follow(address, history: history, now: now),
     );
   }
 
@@ -42,8 +45,9 @@ final class FeedLoader {
   /// root when it's to be followed (CORE §9).
   Future<MoveChecked?> checkMove11(FeedSync11 held) {
     final now = _clock();
+    final history = history11; // Not the field: see [follow11].
     return _run11(
-      (reader) => reader.checkMove(held, history: history11, now: now),
+      (reader) => reader.checkMove(held, history: history, now: now),
     );
   }
 
@@ -118,7 +122,8 @@ final class FeedLoader {
   }
 }
 
-/// Runs a task with a [FeedReader11]: where, decides the caller.
+/// Runs a task with a [FeedReader11]: where, decides the caller. The task
+/// may be sent to another isolate, so it must capture only plain data.
 typedef Run11 = Future<T> Function<T>(Future<T> Function(FeedReader11) task);
 
 /// Runs 1.1 reads in a background isolate with a client of its own: each

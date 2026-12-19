@@ -146,6 +146,16 @@ class AddFeedController extends Notifier<AddFeedState> {
   /// Fetches [input] and shows what it is. Stores nothing.
   Future<void> preview(String input) async {
     final request = ++_request;
+    try {
+      await _preview(input, request);
+    } on Object catch (e) {
+      // A bug in FTL: say so, rather than load for ever.
+      if (!ref.mounted || request != _request) return;
+      state = AddProblem('Something went wrong in FTL reading this feed: $e');
+    }
+  }
+
+  Future<void> _preview(String input, int request) async {
     final address = parseFeedAddress(input);
     final Uri url;
     switch (address) {
@@ -349,9 +359,14 @@ class AddFeedController extends Notifier<AddFeedState> {
     if (current is! AddListPreview) return;
     if (current.sources.containsKey(index)) return;
     state = current.copyWith(sources: {...current.sources, index: null});
-    final result = await ref
-        .read(listFollowerProvider)
-        .followSource(current.read.check.sources[index]);
+    SourceResult result;
+    try {
+      result = await ref
+          .read(listFollowerProvider)
+          .followSource(current.read.check.sources[index]);
+    } on Object {
+      result = SourceResult.unreadable;
+    }
     if (!ref.mounted) return;
     final now = state;
     if (now is AddListPreview && identical(now.read, current.read)) {

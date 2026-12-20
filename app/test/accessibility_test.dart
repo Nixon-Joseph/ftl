@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/feed_host11.dart';
 import 'support/harness.dart';
 
 /// Every screen at the phone's font size, on a small phone, with Android's
@@ -96,6 +97,26 @@ void main() {
       await tester.tap(find.byTooltip('About'));
       await h.settle();
       await check('About');
+      await tester.pageBack();
+      await h.settle();
+
+      await h.addViaScreen(demoAddress('list'));
+      await tester.ensureVisible(find.text('Subscribe'));
+      await h.settle();
+      await tester.tap(find.text('Subscribe'));
+      await h.settle();
+      await tester.pump(const Duration(seconds: 5));
+      await h.settle();
+      await check('feed list with a subscribed list');
+      await tester.tap(find.text('Every FTL demo feed'));
+      await h.settle();
+      await check('subscribed list');
+      await tester.tap(find.byTooltip('More'));
+      await h.settle();
+      await check('subscribed list, menu');
+      await tester.tap(find.text('List details'));
+      await h.settle();
+      await check('list details');
       await h.finish();
       semantics.dispose();
     });

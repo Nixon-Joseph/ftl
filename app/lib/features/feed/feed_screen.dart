@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../common/item_list.dart';
+import '../common/load_older.dart';
 import '../common/refresh_feed.dart';
 import '../common/version_messages.dart';
 
@@ -33,7 +34,7 @@ class FeedScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          MarkAllReadButton(feedId: feedId),
+          MarkAllReadButton(feedIds: [feedId]),
           const UnreadOnlyButton(),
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -57,7 +58,7 @@ class FeedScreen extends ConsumerWidget {
               onRefresh: refresh,
               footer: ref.watch(olderChunkProvider(feedId)).value == null
                   ? null
-                  : _LoadOlder(feedId: feedId),
+                  : LoadOlder(feedIds: [feedId]),
               empty: unreadOnly
                   ? 'No unread items'
                   : 'This feed has no items yet',
@@ -67,52 +68,6 @@ class FeedScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// **Load older** at the end of a 1.1 feed (F5): the chunk before the
-/// oldest held, checked against the feed's signed index first.
-class _LoadOlder extends ConsumerStatefulWidget {
-  const _LoadOlder({required this.feedId});
-
-  final int feedId;
-
-  @override
-  ConsumerState<_LoadOlder> createState() => _LoadOlderState();
-}
-
-class _LoadOlderState extends ConsumerState<_LoadOlder> {
-  bool _loading = false;
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    final refresher = await ref.read(refresherProvider.future);
-    final result = await refresher.loadOlder(widget.feedId);
-    if (!mounted) return;
-    setState(() => _loading = false);
-    final message =
-        result.problem ??
-        switch (result.added) {
-          0 => 'No older items to show',
-          1 => '1 older item',
-          final n => '$n older items',
-        };
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: Center(
-      child: _loading
-          ? const SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : OutlinedButton(onPressed: _load, child: const Text('Load older')),
-    ),
-  );
 }
 
 class _VersionBanner extends StatelessWidget {

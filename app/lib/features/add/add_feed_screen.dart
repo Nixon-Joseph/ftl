@@ -191,7 +191,7 @@ class _ListCard extends ConsumerWidget {
             ],
             const SizedBox(height: 8),
             Text(
-              'Subscribe to follow every feed on it, kept in step as the '
+              'Subscribe to read them all as one feed, kept in step as the '
               'list changes, or follow feeds one by one.',
               style: theme.textTheme.bodySmall,
             ),

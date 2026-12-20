@@ -28,11 +28,12 @@ class UnreadOnlyButton extends ConsumerWidget {
   }
 }
 
-/// **Mark all as read**, for one feed ([feedId]) or All (F9), with Undo.
+/// **Mark all as read**, for [feedIds] (one feed, or a list's) or All (F9),
+/// with Undo.
 class MarkAllReadButton extends ConsumerWidget {
-  const MarkAllReadButton({super.key, this.feedId});
+  const MarkAllReadButton({super.key, this.feedIds});
 
-  final int? feedId;
+  final List<int>? feedIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => IconButton(
@@ -41,7 +42,7 @@ class MarkAllReadButton extends ConsumerWidget {
     onPressed: () async {
       final messenger = ScaffoldMessenger.of(context);
       final store = ref.read(itemStoreProvider);
-      final ids = await store.markAllRead(feedId: feedId);
+      final ids = await store.markAllRead(feedIds: feedIds);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -73,10 +74,14 @@ class ItemList extends ConsumerWidget {
     this.onRefresh,
     required this.empty,
     this.showFeed = false,
+    this.header,
     this.footer,
   });
 
   final AsyncValue<List<ItemEntry>> items;
+
+  /// Shown before the first item.
+  final Widget? header;
 
   /// Shown after the last item, such as **Load older** (F5).
   final Widget? footer;
@@ -90,10 +95,12 @@ class ItemList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final before = header == null ? 0 : 1;
     final Widget list = switch (items) {
       AsyncData(value: final list) when list.isEmpty => ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          ?header,
           ?footer,
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
@@ -107,10 +114,12 @@ class ItemList extends ConsumerWidget {
       ),
       AsyncData(value: final list) => ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: list.length + (footer == null ? 0 : 1),
-        itemBuilder: (_, i) => i == list.length
+        itemCount: before + list.length + (footer == null ? 0 : 1),
+        itemBuilder: (_, i) => i < before
+            ? header!
+            : i == before + list.length
             ? footer!
-            : ItemTile(entry: list[i], showFeed: showFeed),
+            : ItemTile(entry: list[i - before], showFeed: showFeed),
       ),
       AsyncError(:final error) => ListView(
         children: [

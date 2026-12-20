@@ -4,6 +4,9 @@ import 'package:drift/drift.dart';
 
 import 'database.dart';
 
+/// How a subscribed list's items are sorted (D43).
+enum ItemSort { newest, oldest }
+
 /// An item as the lists show it, with the feed it belongs to (F8).
 final class ItemEntry {
   const ItemEntry({required this.item, required this.feed});
@@ -28,16 +31,20 @@ final class ItemStore {
   final AppDatabase _db;
 
   static const _unreadOnlyKey = 'items.unreadOnly';
+  static const _itemSortKey = 'lists.itemSort';
 
-  /// Items newest first: of the feed [feedId], or of every followed feed
+  /// Items newest first, unless [sort] says otherwise: of the feeds
+  /// [feedIds] (one feed, or a subscribed list's), or of every followed feed
   /// when it's null (the **All** timeline, D13). With [starredOnly], every
   /// starred item, of followed feeds or not (the **Starred** tab, F9, D14).
   /// Items removed by their publisher (Phase 6) are left out.
   Stream<List<ItemEntry>> watchItems({
-    int? feedId,
+    List<int>? feedIds,
     bool unreadOnly = false,
     bool starredOnly = false,
+    ItemSort sort = ItemSort.newest,
   }) {
+    final mode = sort == ItemSort.newest ? OrderingMode.desc : OrderingMode.asc;
     final date = coalesce([_db.items.published, _db.items.firstSeenAt]);
     final query = _db.select(_db.items).join([
       innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
@@ -47,12 +54,15 @@ final class ItemStore {
         _db.items.removedByPublisher.equals(false) &
             (starredOnly
                 ? _db.items.starred.equals(true)
-                : feedId == null
+                : feedIds == null
                 ? _db.feeds.followed.equals(true)
-                : _db.items.feedId.equals(feedId)) &
+                : _db.items.feedId.isIn(feedIds)) &
             (unreadOnly ? _db.items.read.equals(false) : const Constant(true)),
       )
-      ..orderBy([OrderingTerm.desc(date), OrderingTerm.desc(_db.items.id)]);
+      ..orderBy([
+        OrderingTerm(expression: date, mode: mode),
+        OrderingTerm(expression: _db.items.id, mode: mode),
+      ]);
     return query.watch().map(
       (rows) => [
         for (final row in rows)
@@ -122,27 +132,28 @@ final class ItemStore {
     _db.items,
   )..where((i) => i.id.equals(id))).write(ItemsCompanion(read: Value(read)));
 
-  /// Marks every unread item read: of the feed [feedId], or of every
+  /// Marks every unread item read: of the feeds [feedIds], or of every
   /// followed feed (All). Returns the items it changed, for Undo.
-  Future<List<int>> markAllRead({int? feedId}) => _db.transaction(() async {
-    final query =
-        _db.select(_db.items).join([
-          innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
-        ])..where(
-          _db.items.read.equals(false) &
-              _db.items.removedByPublisher.equals(false) &
-              (feedId == null
-                  ? _db.feeds.followed.equals(true)
-                  : _db.items.feedId.equals(feedId)),
+  Future<List<int>> markAllRead({List<int>? feedIds}) =>
+      _db.transaction(() async {
+        final query =
+            _db.select(_db.items).join([
+              innerJoin(_db.feeds, _db.feeds.id.equalsExp(_db.items.feedId)),
+            ])..where(
+              _db.items.read.equals(false) &
+                  _db.items.removedByPublisher.equals(false) &
+                  (feedIds == null
+                      ? _db.feeds.followed.equals(true)
+                      : _db.items.feedId.isIn(feedIds)),
+            );
+        final ids = [
+          for (final row in await query.get()) row.readTable(_db.items).id,
+        ];
+        await (_db.update(_db.items)..where((i) => i.id.isIn(ids))).write(
+          const ItemsCompanion(read: Value(true)),
         );
-    final ids = [
-      for (final row in await query.get()) row.readTable(_db.items).id,
-    ];
-    await (_db.update(_db.items)..where((i) => i.id.isIn(ids))).write(
-      const ItemsCompanion(read: Value(true)),
-    );
-    return ids;
-  });
+        return ids;
+      });
 
   /// Marks [ids] unread again: Undo for [markAllRead].
   Future<void> markUnread(List<int> ids) =>
@@ -186,6 +197,21 @@ final class ItemStore {
       (_db.select(_db.settings)..where((s) => s.key.equals(_unreadOnlyKey)))
           .watchSingleOrNull()
           .map((row) => row?.value == 'true');
+
+  /// How subscribed lists sort their items: one setting for every list
+  /// (D43).
+  Stream<ItemSort> watchItemSort() =>
+      (_db.select(
+        _db.settings,
+      )..where((s) => s.key.equals(_itemSortKey))).watchSingleOrNull().map(
+        (row) => ItemSort.values.asNameMap()[row?.value] ?? ItemSort.newest,
+      );
+
+  Future<void> setItemSort(ItemSort sort) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(key: _itemSortKey, value: sort.name),
+      );
 
   Future<void> setUnreadOnly(bool value) => _db
       .into(_db.settings)

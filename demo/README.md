@@ -11,7 +11,7 @@ Every post in them links to this page: there are no post pages.
 | **A move** | `https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/old-host/feeds/d5a6ea240dbe60e678ee0925edc537ee17f0b7b3ae0deef02048ef26b3d5ee79` | The feed moved to a new address with the same identity. FTL follows it there quietly: the post "We moved" appears, and Feed details shows the new address. |
 | **A key rotation** | `https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/b4a910296dc5f1fc7ff39ea8ac185c56ac416cbfa49fe606eb3344da8db96830` | The feed's identity key was replaced, and both key bundles confirm it. FTL follows and says "Its identity key changed" until you tap **OK** in Feed details. |
 | **A move FTL refuses** | `https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/feeds/d793df3c9fec7c0e63432e74df39629169ea91378ba4796d2806398a2c2166a6` | The feed says it moved to someone else's feed. FTL won't follow, says why, and keeps reading it where it is. |
-| **Subscribe to a list** | `https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/lists/33cb3a536dfb21e5.ansybl` | An unlisted list of four demo feeds. **Subscribe** follows them all; or follow them one by one. |
+| **Subscribe to a list** | `https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1/lists/33cb3a536dfb21e5.ansybl` | An unlisted list of four demo feeds. **Subscribe** adds one row to Feeds that reads as a single feed, with the posts of all four mixed together, newest first (or oldest first, under **More**). Or follow them one by one. |
 
 A move or rotation is checked as soon as you follow the feed, and again with the daily manifest fetch.
 

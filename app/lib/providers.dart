@@ -15,6 +15,7 @@ import 'data/feed_store.dart';
 import 'data/feed_writer.dart';
 import 'data/item_store.dart';
 import 'data/settings_store.dart';
+import 'data/subscribed_list.dart';
 import 'images/image_store.dart';
 import 'router.dart';
 import 'share.dart';
@@ -104,6 +105,73 @@ final feedListProvider = StreamProvider<List<FeedListEntry>>((ref) async* {
   yield* ref.watch(feedStoreProvider).watchFeedList(sort);
 });
 
+/// Every subscribed feed list (D42).
+final feedListsProvider = StreamProvider<List<FeedList>>(
+  (ref) => ref.watch(feedStoreProvider).watchLists(),
+);
+
+/// The home screen's rows: subscribed lists, each as one feed, and the
+/// feeds not followed only through one (F2, D43).
+final homeEntriesProvider = Provider<AsyncValue<List<HomeEntry>>>((ref) {
+  final feeds = ref.watch(feedListProvider);
+  final lists = ref.watch(feedListsProvider);
+  final sort = ref.watch(feedSortProvider).value ?? FeedSort.newest;
+  return switch ((feeds, lists)) {
+    (AsyncValue(:final error?, :final stackTrace), _) ||
+    (
+      _,
+      AsyncValue(:final error?, :final stackTrace),
+    ) => AsyncError(error, stackTrace ?? StackTrace.empty),
+    (AsyncValue(value: final feeds?), AsyncValue(value: final lists?)) =>
+      AsyncData(homeEntries(feeds, lists, sort)),
+    _ => const AsyncLoading(),
+  };
+});
+
+/// One subscribed list and its feeds (D43); null while loading, and once
+/// it's gone.
+final subscribedListProvider = Provider.family<SubscribedList?, int>((
+  ref,
+  listId,
+) {
+  final feeds = ref.watch(feedListProvider).value;
+  final list = ref
+      .watch(feedListsProvider)
+      .value
+      ?.where((l) => l.id == listId)
+      .firstOrNull;
+  return feeds == null || list == null ? null : SubscribedList(list, feeds);
+});
+
+/// How subscribed lists sort their items (D43).
+final itemSortProvider = StreamProvider<ItemSort>(
+  (ref) => ref.watch(itemStoreProvider).watchItemSort(),
+);
+
+/// The items of every feed on a subscribed list, mixed together (D43).
+final listItemsProvider = StreamProvider.family<List<ItemEntry>, int>((
+  ref,
+  listId,
+) async* {
+  // Only which feeds it has: reading an item mustn't start the list afresh.
+  final ids = ref.watch(
+    subscribedListProvider(listId).select((l) => l?.feedIds.join(',')),
+  );
+  final unreadOnly = await ref.watch(unreadOnlyProvider.future);
+  final sort = await ref.watch(itemSortProvider.future);
+  if (ids == null) return;
+  yield* ref
+      .watch(itemStoreProvider)
+      .watchItems(
+        feedIds: [
+          for (final id in ids.split(','))
+            if (id.isNotEmpty) int.parse(id),
+        ],
+        unreadOnly: unreadOnly,
+        sort: sort,
+      );
+});
+
 /// Text shared to FTL from other apps (F1). Tests override it.
 final sharedTextProvider = Provider<Stream<String>>((ref) => sharedTexts());
 
@@ -145,7 +213,7 @@ final feedItemsProvider = StreamProvider.family<List<ItemEntry>, int>((
   final unreadOnly = await ref.watch(unreadOnlyProvider.future);
   yield* ref
       .watch(itemStoreProvider)
-      .watchItems(feedId: feedId, unreadOnly: unreadOnly);
+      .watchItems(feedIds: [feedId], unreadOnly: unreadOnly);
 });
 
 /// Every followed feed's items, newest first: the **All** timeline (D13).
@@ -225,7 +293,7 @@ ItemLabel? labelOf(WidgetRef ref, ItemEntry entry) => ref
 
 /// Every stored item of one feed, unfiltered: for feed details (F11).
 final feedAllItemsProvider = StreamProvider.family<List<ItemEntry>, int>(
-  (ref, feedId) => ref.watch(itemStoreProvider).watchItems(feedId: feedId),
+  (ref, feedId) => ref.watch(itemStoreProvider).watchItems(feedIds: [feedId]),
 );
 
 /// Every key seen for one feed, newest first (F11, D16).

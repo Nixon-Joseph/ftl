@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftl/data/database.dart';
+import 'package:ftl/data/item_store.dart';
 import 'package:ftl/features/common/item_list.dart';
 import 'package:ftl/features/common/refresh_message.dart';
 import 'package:material_ui/material_ui.dart';
@@ -573,6 +574,105 @@ void main() {
       await h.finish();
     });
 
+    testWidgets('a subscribed list reads as one feed (D43)', (tester) async {
+      final h = Harness(tester);
+      await h.pump();
+      await h.addViaScreen(demoAddress('list'));
+      await tester.ensureVisible(find.text('Subscribe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Subscribe'));
+      await h.settle();
+      await tester.pump(const Duration(seconds: 5));
+      await h.settle();
+
+      // Home: one row for the list, none for its feeds.
+      expect(await h.db.select(h.db.feeds).get(), hasLength(4));
+      expect(find.byType(ListTile), findsOneWidget);
+      expect(find.text('Every FTL demo feed'), findsOneWidget);
+      expect(find.textContaining('4 feeds · changed'), findsOneWidget);
+
+      // Opened: every feed's items, mixed by date, each with its feed.
+      await tester.tap(find.text('Every FTL demo feed'));
+      await h.settle();
+      List<ItemEntry> shown() => [
+        for (final t in tester.widgetList<ItemTile>(find.byType(ItemTile)))
+          t.entry,
+      ];
+      final newest = shown();
+      expect(newest.map((e) => e.feedTitle).toSet(), hasLength(greaterThan(2)));
+      for (var i = 1; i < newest.length; i++) {
+        expect(newest[i].date.isAfter(newest[i - 1].date), isFalse);
+      }
+
+      // The person's own order, kept.
+      await tester.tap(find.byTooltip('More'));
+      await h.settle();
+      await tester.tap(find.text('Oldest first'));
+      await h.settle();
+      final oldest = shown();
+      expect(oldest.first.date.isBefore(newest.last.date), isTrue);
+      for (var i = 1; i < oldest.length; i++) {
+        expect(oldest[i].date.isBefore(oldest[i - 1].date), isFalse);
+      }
+      // Older items load at the old end: here, the top.
+      final before = (await h.db.select(h.db.items).get()).length;
+      await tester.tap(find.text('Load older'));
+      await h.settle();
+      final after = (await h.db.select(h.db.items).get()).length;
+      expect(after, greaterThan(before));
+
+      // Mark all as read covers every feed on it.
+      await tester.tap(find.byTooltip('Mark all as read'));
+      await h.settle();
+      expect(
+        (await h.db.select(h.db.items).get()).where(
+          (i) => !i.read && !i.removedByPublisher,
+        ),
+        isEmpty,
+      );
+
+      // Its details name the feeds, and unsubscribe.
+      await tester.tap(find.byTooltip('More'));
+      await h.settle();
+      await tester.tap(find.text('List details'));
+      await h.settle();
+      expect(find.text('FTL demo: moved'), findsOneWidget);
+      expect(find.textContaining(demoAddress('list')), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Unsubscribe'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Unsubscribe'));
+      await h.settle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Unsubscribe'));
+      await h.settle();
+      expect(find.text('No feeds yet'), findsOneWidget);
+      expect(await h.db.select(h.db.feeds).get(), isEmpty);
+      await h.finish();
+    });
+
+    testWidgets('a feed followed on its own keeps its row beside the list', (
+      tester,
+    ) async {
+      final h = Harness(tester);
+      await h.pump();
+      await h.addViaScreen(demoAddress('stranger'));
+      await tester.ensureVisible(find.text('Follow'));
+      await tester.tap(find.text('Follow'));
+      await h.settle();
+      await h.addViaScreen(demoAddress('list'));
+      await tester.ensureVisible(find.text('Subscribe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Subscribe'));
+      await h.settle();
+
+      expect(find.text('FTL demo: says it moved'), findsOneWidget);
+      expect(find.textContaining('4 feeds'), findsOneWidget);
+      expect(find.byType(ListTile), findsNWidgets(2));
+      await h.finish();
+    });
+
     testWidgets('a broken history shows on the preview (D10)', (tester) async {
       final h = Harness(tester);
       h.web.root11 = 'broken-chain/$exampleHex';
@@ -584,6 +684,18 @@ void main() {
       );
       await h.finish();
     });
+  });
+
+  testWidgets('the tab bar leaves no room for the status bar', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 38, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 38, bottom: 24);
+    addTearDown(tester.view.reset);
+    final h = Harness(tester);
+    await h.pump();
+    // Its own 56, and the gesture area under it.
+    expect(tester.getSize(find.byType(NavigationBar)).height, 56 + 24);
+    await h.finish();
   });
 
   testWidgets('a feed of 500 items is followed and listed lazily (F7)', (

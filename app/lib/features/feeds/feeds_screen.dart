@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/feed_store.dart';
+import '../../data/subscribed_list.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../sync/refresher.dart';
@@ -12,8 +13,10 @@ import '../common/feed_icon.dart';
 import '../common/time_ago.dart';
 import '../common/version_messages.dart';
 import '../common/feed_warnings.dart';
+import '../common/unsubscribe.dart';
 
-/// The list of followed feeds, and the home screen (F2).
+/// The list of followed feeds, and the home screen (F2). A subscribed list
+/// is one row among them (D43).
 class FeedsScreen extends ConsumerStatefulWidget {
   const FeedsScreen({super.key});
 
@@ -47,7 +50,7 @@ class _FeedsScreenState extends ConsumerState<FeedsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final feeds = ref.watch(feedListProvider);
+    final feeds = ref.watch(homeEntriesProvider);
     final sort = ref.watch(feedSortProvider).value ?? FeedSort.newest;
 
     return Scaffold(
@@ -87,7 +90,11 @@ class _FeedsScreenState extends ConsumerState<FeedsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 88),
             itemCount: list.length,
-            itemBuilder: (_, i) => _FeedTile(entry: list[i]),
+            itemBuilder: (_, i) => switch (list[i]) {
+              final FeedListEntry feed => _FeedTile(entry: feed),
+              final SubscribedList list => _ListTile(entry: list),
+              _ => const SizedBox.shrink(),
+            },
           ),
         ),
         AsyncError(:final error) => Center(
@@ -168,6 +175,104 @@ class _FeedTile extends ConsumerWidget {
       ),
       onTap: () => context.go(Routes.feed(feed.id)),
       onLongPress: () => _showActions(context, ref, entry),
+    );
+  }
+}
+
+/// A subscribed list, as one feed (D43).
+class _ListTile extends ConsumerWidget {
+  const _ListTile({required this.entry});
+  final SubscribedList entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final now = ref.watch(clockProvider)();
+    final id = entry.list.id;
+    final n = entry.feeds.length;
+    return ListTile(
+      leading: ExcludeSemantics(
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(Icons.dynamic_feed, color: scheme.onSecondaryContainer),
+        ),
+      ),
+      title: Text(
+        entry.displayTitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: entry.unread > 0
+            ? const TextStyle(fontWeight: FontWeight.w600)
+            : null,
+      ),
+      subtitle: Text(
+        [
+          n == 1 ? '1 feed' : '$n feeds',
+          if (entry.lastChangeAt case final at?)
+            'changed ${timeAgo(context, at, now, midSentence: true)}',
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (entry.hasWarning(now))
+            IconButton(
+              icon: Icon(Icons.warning_amber, color: scheme.error),
+              tooltip: 'Warnings',
+              onPressed: () => context.push(Routes.listDetails(id)),
+            ),
+          if (entry.unread > 0)
+            Badge(
+              label: Text(
+                '${entry.unread}',
+                semanticsLabel: '${entry.unread} unread',
+              ),
+              largeSize: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+            ),
+        ],
+      ),
+      onTap: () => context.go(Routes.list(id)),
+      onLongPress: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(title: Text(entry.displayTitle)),
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: const Text('List details'),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  context.push(Routes.listDetails(id));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.remove_circle_outline),
+                title: const Text('Unsubscribe'),
+                onTap: () async {
+                  Navigator.of(sheet).pop();
+                  final lists = ref.read(listFollowerProvider);
+                  final ok = await confirmUnsubscribe(
+                    context,
+                    entry.displayTitle,
+                  );
+                  if (ok) await lists.unsubscribe(id);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

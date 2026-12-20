@@ -25,6 +25,7 @@ class World11 {
     db = AppDatabase(NativeDatabase.memory());
     final client = MockClient((request) async {
       requests.add(request);
+      if (offline) throw http.ClientException('Failed host lookup');
       if (pages['${request.url}'] case final body?) {
         return http.Response.bytes(utf8.encode(body), 200);
       }
@@ -63,6 +64,9 @@ class World11 {
 
   /// A move fixture served as two hosts, in place of [dir].
   String? moveFixture;
+
+  /// No connection: every request fails to connect (F10).
+  bool offline = false;
 
   /// Other documents, by address.
   final pages = <String, String>{};
@@ -496,6 +500,48 @@ void main() {
         )..where((f) => f.id.equals(feed.id))).get(),
         isEmpty,
       );
+    });
+
+    test('a feed two lists name stays until both let it go', () async {
+      final read = await readList();
+      final first = await w.lists.subscribe(read);
+      final second = await w.lists.subscribe(
+        ListRead(url: Uri.parse('https://example.com/2'), check: read.check),
+      );
+      final feed = await w.db.select(w.db.feeds).getSingle();
+      await w.lists.unsubscribe(first);
+      expect((await w.feed(feed.id)).listId, second);
+      await w.lists.unsubscribe(second);
+      expect(await w.db.select(w.db.feeds).get(), isEmpty);
+    });
+
+    test('pulling a list reads it again, then only its feeds', () async {
+      final id = await w.lists.subscribe(await readList());
+      await w.db
+          .into(w.db.feeds)
+          .insert(
+            FeedsCompanion.insert(
+              url: 'https://other.example/feed.ansybl',
+              addedAt: w.now,
+            ),
+          );
+      w.requests.clear();
+      final results = await w.refresher.refreshList(id);
+      expect(results, hasLength(1));
+      final asked = [for (final r in w.requests) '${r.url}'];
+      expect(asked, contains(listUrl));
+      expect(asked, contains('$exampleRoot/posts/head.ansybl'));
+      expect(asked, isNot(contains('https://other.example/feed.ansybl')));
+    });
+
+    test('no connection is no problem of the list (D40)', () async {
+      final id = await w.lists.subscribe(await readList());
+      final before = await w.db.select(w.db.feedLists).getSingle();
+      w.offline = true;
+      w.now = w.now.add(const Duration(days: 2));
+      final results = await w.refresher.refreshList(id);
+      expect(results.values, [RefreshResult.offline]);
+      expect(await w.db.select(w.db.feedLists).getSingle(), before);
     });
 
     test('a feed kept by the person stays when the list goes', () async {

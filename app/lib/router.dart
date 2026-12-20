@@ -9,6 +9,8 @@ import 'features/feed/feed_screen.dart';
 import 'features/feeds/feeds_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/item/item_screen.dart';
+import 'features/list/list_details_screen.dart';
+import 'features/list/list_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/starred/starred_screen.dart';
 
@@ -28,6 +30,10 @@ abstract final class Routes {
   /// One feed's items (F8).
   static String feed(int feedId) => '/feed/$feedId';
   static String feedDetails(int feedId) => '/feed/$feedId/details';
+
+  /// A subscribed list, shown as one feed (D43).
+  static String list(int listId) => '/list/$listId';
+  static String listDetails(int listId) => '/list/$listId/details';
 
   /// One item, by its row id (F8).
   static String item(int id) => '/item/$id';
@@ -89,6 +95,20 @@ GoRouter createRouter() {
                     parentNavigatorKey: root,
                     builder: (context, state) => FeedScreen(
                       feedId: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'list/:id',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => ListScreen(
+                      listId: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'list/:id/details',
+                    parentNavigatorKey: root,
+                    builder: (context, state) => ListDetailsScreen(
+                      listId: int.parse(state.pathParameters['id']!),
                     ),
                   ),
                   GoRoute(

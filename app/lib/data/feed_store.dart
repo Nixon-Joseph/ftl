@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../trust/integrity.dart';
 import 'database.dart';
+import 'subscribed_list.dart';
 
 /// How the feed list is sorted (F2).
 enum FeedSort {
@@ -40,7 +41,7 @@ enum FeedWarning {
 }
 
 /// A followed feed as the list shows it.
-final class FeedListEntry {
+final class FeedListEntry implements HomeEntry {
   const FeedListEntry({
     required this.feed,
     required this.unread,
@@ -55,6 +56,7 @@ final class FeedListEntry {
       json == null ? null : (jsonDecode(json) as Map).cast<String, Object?>();
 
   final Feed feed;
+  @override
   final int unread;
   final int failedChecks;
   final bool pendingKey;
@@ -67,10 +69,14 @@ final class FeedListEntry {
   final Map<String, Object?>? notice;
 
   /// The title to show: the feed's, or its host if it has none.
+  @override
   String get displayTitle {
     final title = feed.title.trim();
     return title.isNotEmpty ? title : Uri.parse(feed.url).host;
   }
+
+  @override
+  DateTime? get lastChangeAt => feed.lastChangeAt;
 
   List<FeedWarning> warnings(DateTime now) => [
     if (failedChecks > 0) FeedWarning.failedChecks,
@@ -138,6 +144,9 @@ final class FeedStore {
           ],
         );
   }
+
+  /// Every subscribed feed list (D42).
+  Stream<List<FeedList>> watchLists() => _db.select(_db.feedLists).watch();
 
   /// A subscribed feed list (D42).
   Stream<FeedList?> watchList(int id) => (_db.select(

@@ -47,6 +47,7 @@ class FakeWeb {
     if (root11 case final dir?) {
       if (serve11(dir, request) case final response?) return response;
     }
+    if (serveDemo(request) case final response?) return response;
     if (images[request.url.toString()] case final bytes?) {
       return http.Response.bytes(bytes, 200);
     }

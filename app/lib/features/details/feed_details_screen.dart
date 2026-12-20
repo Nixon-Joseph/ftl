@@ -19,6 +19,7 @@ import '../common/links.dart';
 import '../common/refresh_feed.dart';
 import '../common/time_ago.dart';
 import '../common/trust_key.dart';
+import '../common/unsubscribe.dart';
 import '../common/version_messages.dart';
 import '../item/item_details.dart' show webUri;
 
@@ -389,29 +390,7 @@ class _ThroughList extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: () async {
-                  final ok =
-                      await showDialog<bool>(
-                        context: context,
-                        builder: (dialog) => AlertDialog(
-                          title: Text('Unsubscribe from $name?'),
-                          content: const Text(
-                            'Feeds you follow through it are unfollowed. '
-                            "Items you've starred are kept, and so are feeds "
-                            'you follow yourself.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(dialog).pop(false),
-                              child: const Text('Cancel'),
-                            ),
-                            FilledButton(
-                              onPressed: () => Navigator.of(dialog).pop(true),
-                              child: const Text('Unsubscribe'),
-                            ),
-                          ],
-                        ),
-                      ) ??
-                      false;
+                  final ok = await confirmUnsubscribe(context, name);
                   if (!ok) return;
                   await lists.unsubscribe(listId);
                   if (context.mounted) context.go(Routes.feeds);

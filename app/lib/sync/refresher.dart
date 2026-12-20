@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../data/database.dart';
 import '../data/feed_writer.dart';
+import '../data/subscribed_list.dart';
 import 'list_follower.dart';
 import 'loader.dart';
 
@@ -88,6 +89,28 @@ final class Refresher {
     final due = (await _db.select(_db.feeds).get())
         .where((f) => isDue(f, trigger))
         .toList();
+    return _refreshMany(due);
+  }
+
+  /// Pull to refresh on a subscribed list (D43): reads the list again, then
+  /// refreshes each of its feeds, as [refreshAll] does.
+  Future<Map<int, RefreshResult>> refreshList(int listId) async {
+    try {
+      await _lists?.refreshLists(force: true, only: listId);
+    } on Object {
+      // A list that can't be read keeps its feeds as they are.
+    }
+    final list = await (_db.select(
+      _db.feedLists,
+    )..where((l) => l.id.equals(listId))).getSingleOrNull();
+    if (list == null) return const {};
+    return _refreshMany([
+      for (final f in await _db.select(_db.feeds).get())
+        if (feedInList(f, list) && isDue(f, RefreshTrigger.pull)) f,
+    ]);
+  }
+
+  Future<Map<int, RefreshResult>> _refreshMany(List<Feed> due) async {
     final results = <int, RefreshResult>{};
     final unreachable = <int, String>{};
     var next = 0;

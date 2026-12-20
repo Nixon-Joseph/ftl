@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ansybl/ansybl.dart';
@@ -36,6 +37,26 @@ http.Response? serve11(String dir, http.BaseRequest request) {
     );
   }
   return http.Response.bytes(bytes, 200, headers: {'etag': etag});
+}
+
+/// The 1.1 demo feeds, and where they're served (`demo/README.md`).
+const demoBase =
+    'https://raw.githubusercontent.com/Nixon-Joseph/ftl/main/demo/1.1';
+
+/// The address of the demo [name] in `demo/1.1/addresses.json`.
+String demoAddress(String name) =>
+    (jsonDecode(File('../demo/1.1/addresses.json').readAsStringSync())
+            as Map)[name]
+        as String;
+
+/// Answers requests for the demo feeds; `null` for any other address.
+http.Response? serveDemo(http.BaseRequest request) {
+  final url = '${request.url}';
+  if (!url.startsWith('$demoBase/')) return null;
+  final file = File('../demo/1.1/${url.substring(demoBase.length + 1)}');
+  return file.existsSync()
+      ? http.Response.bytes(file.readAsBytesSync(), 200)
+      : http.Response('not found', 404);
 }
 
 /// Serves a move fixture's two steps as two hosts would: the old feed root

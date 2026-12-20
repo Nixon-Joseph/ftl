@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../data/database.dart';
 import '../data/feed_store.dart';
 import '../data/feed_writer.dart';
+import '../data/subscribed_list.dart';
 import 'loader.dart';
 
 /// What following one source of a list came to (D42).
@@ -107,15 +108,19 @@ final class ListFollower {
 
   /// Reads every subscribed list not read for a day, and keeps its feeds in
   /// step (D42). A list that can't be read or doesn't check out changes
-  /// nothing.
-  Future<void> refreshLists({bool force = false}) async {
+  /// nothing. With [only], just that list; with [force], also if it was read
+  /// within the day.
+  Future<void> refreshLists({bool force = false, int? only}) async {
     final now = _clock();
     for (final list in await _db.select(_db.feedLists).get()) {
+      if (only != null && list.id != only) continue;
       final last = list.lastFetchAt;
       if (!force && last != null && now.difference(last) < refreshEvery) {
         continue;
       }
       final read = await _loader.readList11(Uri.parse(list.url));
+      // No connection isn't the list's fault (D40): tried again next time.
+      if (read.failure?.error == FetchError.network) continue;
       if (read.failure != null || !read.check.ok) {
         await (_db.update(
           _db.feedLists,
@@ -150,14 +155,26 @@ final class ListFollower {
   /// unfollowed (their starred items kept, D14); feeds the person followed
   /// themselves stay.
   Future<void> unsubscribe(int listId) async {
-    final store = FeedStore(_db);
     final through = await (_db.select(
       _db.feeds,
     )..where((f) => f.listId.equals(listId))).get();
     for (final feed in through) {
-      await store.unfollow(feed.id);
+      await _letGo(feed, listId);
     }
     await (_db.delete(_db.feedLists)..where((l) => l.id.equals(listId))).go();
+  }
+
+  /// Unfollows [feed], which the list [listId] no longer brings, unless
+  /// another subscribed list names it: then it's followed through that one.
+  Future<void> _letGo(Feed feed, int listId) async {
+    for (final other in await _db.select(_db.feedLists).get()) {
+      if (other.id == listId || !feedInList(feed, other)) continue;
+      await (_db.update(_db.feeds)..where((f) => f.id.equals(feed.id))).write(
+        FeedsCompanion(listId: Value(other.id)),
+      );
+      return;
+    }
+    await FeedStore(_db).unfollow(feed.id);
   }
 
   /// Keeps one feed followed through a list when the list lets it go.
@@ -184,7 +201,8 @@ final class ListFollower {
           problems.add({
             'kind': 'missing',
             'where': source.feedRoot,
-            'message': "couldn't be read; tried again tomorrow",
+            'message':
+                "couldn't be read; tried again at the list's next refresh",
           });
         case SourceResult.followed || SourceResult.alreadyFollowed:
           break;
@@ -196,7 +214,7 @@ final class ListFollower {
     )..where((f) => f.listId.equals(listId))).get();
     for (final feed in through) {
       final hex = _hexOf(feed.url.replaceFirst(RegExp(r'/feed\.ansybl$'), ''));
-      if (!named.contains(hex)) await FeedStore(_db).unfollow(feed.id);
+      if (!named.contains(hex)) await _letGo(feed, listId);
     }
     await (_db.update(_db.feedLists)..where((l) => l.id.equals(listId))).write(
       FeedListsCompanion(

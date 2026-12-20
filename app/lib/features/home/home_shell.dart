@@ -22,28 +22,38 @@ class HomeShell extends StatelessWidget {
               child: shell,
             ),
           ),
-          NavigationBar(
-            // Compact: Material 3's default of 80 with every label shown
-            // made the few tabs look oversized on a phone.
-            height: 56,
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-            selectedIndex: shell.currentIndex,
-            // Tapping the current tab again goes back to its first screen.
-            onDestinationSelected: (i) =>
-                shell.goBranch(i, initialLocation: i == shell.currentIndex),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.rss_feed), label: 'Feeds'),
-              NavigationDestination(
-                icon: Icon(Icons.view_agenda_outlined),
-                selectedIcon: Icon(Icons.view_agenda),
-                label: 'All',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.star_border),
-                selectedIcon: Icon(Icons.star),
-                label: 'Starred',
-              ),
-            ],
+          // Outside a Scaffold the bar would leave room for the status bar
+          // too, above its tabs.
+          MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: NavigationBar(
+              // Compact: Material 3's default of 80 with every label shown
+              // made the few tabs look oversized on a phone.
+              height: 56,
+              labelBehavior:
+                  NavigationDestinationLabelBehavior.onlyShowSelected,
+              selectedIndex: shell.currentIndex,
+              // Tapping the current tab again goes back to its first screen.
+              onDestinationSelected: (i) =>
+                  shell.goBranch(i, initialLocation: i == shell.currentIndex),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.rss_feed),
+                  label: 'Feeds',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.view_agenda_outlined),
+                  selectedIcon: Icon(Icons.view_agenda),
+                  label: 'All',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.star_border),
+                  selectedIcon: Icon(Icons.star),
+                  label: 'Starred',
+                ),
+              ],
+            ),
           ),
         ],
       ),
